@@ -60,6 +60,9 @@ final class Plugin {
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
+		// Shared by every class that loads scripts or styles.
+		$assets = new Core\Assets();
+
 		// Post types.
 		( new PostTypes\Program() )->register();
 
@@ -71,7 +74,7 @@ final class Plugin {
 		( new Meta\ProgramMeta() )->register();
 
 		// Block editor.
-		( new Editor\ProgramDetailsPanel() )->register();
+		( new Editor\ProgramDetailsPanel( $assets ) )->register();
 
 		/**
 		 * Fires after Grant Portal has booted.
