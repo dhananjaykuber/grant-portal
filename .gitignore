@@ -1,5 +1,6 @@
 # Dependencies and compiled assets.
 vendor/
+node_modules/
 build/
 
 # Default WordPress themes.
