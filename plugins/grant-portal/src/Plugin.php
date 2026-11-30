@@ -9,8 +9,6 @@ declare( strict_types = 1 );
 
 namespace GrantPortal;
 
-use GrantPortal\Contracts\Registrable;
-
 /**
  * Entry point that wires the plugin's features into WordPress.
  */
@@ -62,9 +60,8 @@ final class Plugin {
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
-		foreach ( $this->get_features() as $feature ) {
-			$feature->register();
-		}
+		// Post types.
+		( new PostTypes\Program() )->register();
 
 		/**
 		 * Fires after Grant Portal has booted.
@@ -72,20 +69,6 @@ final class Plugin {
 		 * @param Plugin $plugin The plugin instance.
 		 */
 		do_action( 'grant_portal_loaded', $this );
-	}
-
-	/**
-	 * The plugin's features. Each one hooks itself into WordPress.
-	 *
-	 * To add a feature, create a class that implements Registrable
-	 * and add it to this list, for example:
-	 *
-	 *     new PostTypes\Program(),
-	 *
-	 * @return Registrable[]
-	 */
-	private function get_features(): array {
-		return array();
 	}
 
 	/**
