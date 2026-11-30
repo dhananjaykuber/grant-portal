@@ -45,6 +45,10 @@ if ( ! is_readable( $grant_portal_autoloader ) ) {
 
 require_once $grant_portal_autoloader;
 
+// These must be registered when this file loads, not inside a later hook.
+register_activation_hook( GRANT_PORTAL_FILE, array( Core\Activator::class, 'activate' ) );
+register_deactivation_hook( GRANT_PORTAL_FILE, array( Core\Deactivator::class, 'deactivate' ) );
+
 /**
  * Returns the single Plugin instance.
  *
