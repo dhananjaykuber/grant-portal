@@ -63,6 +63,10 @@ final class Plugin {
 		// Post types.
 		( new PostTypes\Program() )->register();
 
+		// Taxonomies.
+		( new Taxonomies\FocusArea() )->register();
+		( new Taxonomies\ProgramType() )->register();
+
 		/**
 		 * Fires after Grant Portal has booted.
 		 *
