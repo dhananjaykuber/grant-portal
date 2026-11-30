@@ -57,7 +57,7 @@ final class Program {
 				'slug'       => 'programs',
 				'with_front' => false,
 			),
-			'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions' ),
+			'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions', 'custom-fields' ),
 		);
 	}
 

@@ -67,6 +67,12 @@ final class Plugin {
 		( new Taxonomies\FocusArea() )->register();
 		( new Taxonomies\ProgramType() )->register();
 
+		// Meta fields.
+		( new Meta\ProgramMeta() )->register();
+
+		// Block editor.
+		( new Editor\ProgramDetailsPanel() )->register();
+
 		/**
 		 * Fires after Grant Portal has booted.
 		 *
