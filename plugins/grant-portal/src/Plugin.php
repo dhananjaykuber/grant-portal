@@ -65,6 +65,7 @@ final class Plugin {
 
 		// Post types.
 		( new PostTypes\Program() )->register();
+		( new PostTypes\Application() )->register();
 
 		// Taxonomies.
 		( new Taxonomies\FocusArea() )->register();
@@ -72,6 +73,7 @@ final class Plugin {
 
 		// Meta fields.
 		( new Meta\ProgramMeta() )->register();
+		( new Meta\ApplicationMeta() )->register();
 
 		// Block editor.
 		( new Editor\ProgramDetailsPanel( $assets ) )->register();
