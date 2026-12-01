@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Bindings;
 
+use GrantPortal\Applications\ApplyPage;
 use GrantPortal\Domain\Deadline;
 use GrantPortal\Domain\Money;
 use GrantPortal\Meta\ProgramMeta;
@@ -23,7 +24,14 @@ use WP_Block;
  *     }}}} -->
  *
  * Keys: max_award ("Up to ₹5,00,000"), budget_total ("₹50,00,000"),
- * deadline ("31 December 2026, 5:00 pm"), eligibility (plain text).
+ * deadline ("31 December 2026, 5:00 pm"), eligibility (plain text),
+ * apply_url (the application form, or the programs list once closed) and
+ * apply_label ("Apply now" or "Applications closed"), for an Apply button:
+ *
+ *     <!-- wp:button {"metadata":{"bindings":{
+ *         "url":{"source":"grant-portal/program","args":{"key":"apply_url"}},
+ *         "text":{"source":"grant-portal/program","args":{"key":"apply_label"}}
+ *     }}} -->
  *
  * Needed because the core "post meta" source shows raw values and
  * refuses protected keys (ours start with "_").
@@ -84,6 +92,8 @@ final class ProgramDataSource {
 			'budget_total' => $this->get_budget_total( $post_id ),
 			'deadline'     => $this->get_deadline( $post_id ),
 			'eligibility'  => (string) get_post_meta( $post_id, ProgramMeta::ELIGIBILITY, true ),
+			'apply_url'    => $this->is_open( $post_id ) ? ApplyPage::url_for( $post_id ) : (string) get_post_type_archive_link( Program::POST_TYPE ),
+			'apply_label'  => $this->is_open( $post_id ) ? __( 'Apply now', 'grant-portal' ) : __( 'Applications closed', 'grant-portal' ),
 			default        => null,
 		};
 	}
@@ -127,5 +137,17 @@ final class ProgramDataSource {
 		$deadline = Deadline::from_meta( (string) get_post_meta( $post_id, ProgramMeta::DEADLINE, true ) );
 
 		return null === $deadline ? '' : $deadline->format_date();
+	}
+
+	/**
+	 * Whether the program is still taking applications.
+	 *
+	 * @param int $post_id Program ID.
+	 * @return bool
+	 */
+	private function is_open( int $post_id ): bool {
+		$deadline = Deadline::from_meta( (string) get_post_meta( $post_id, ProgramMeta::DEADLINE, true ) );
+
+		return null !== $deadline && ! $deadline->is_closed();
 	}
 }

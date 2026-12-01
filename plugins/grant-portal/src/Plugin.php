@@ -111,6 +111,9 @@ final class Plugin {
 			)
 		) )->register();
 
+		// The application form page: logged-out visitors log in first, then come back.
+		( new Applications\ApplyPage() )->register();
+
 		// Admin pages.
 		( new Admin\ReviewPage() )->register();
 
