@@ -68,6 +68,26 @@ final class Money {
 	}
 
 	/**
+	 * A new Money with both amounts added. The original is unchanged.
+	 *
+	 * @param Money $other Amount to add.
+	 * @return self
+	 */
+	public function plus( Money $other ): self {
+		return new self( $this->amount + $other->amount() );
+	}
+
+	/**
+	 * Whether this amount is more than another.
+	 *
+	 * @param Money $other Amount to compare with.
+	 * @return bool
+	 */
+	public function is_greater_than( Money $other ): bool {
+		return $this->amount > $other->amount();
+	}
+
+	/**
 	 * Formats with the Indian numbering system: the last three digits,
 	 * then groups of two. 500000 => "₹5,00,000", 12500000 => "₹1,25,00,000".
 	 *
