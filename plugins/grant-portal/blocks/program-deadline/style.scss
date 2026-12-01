@@ -1,0 +1,42 @@
+// Program Deadline badge. Loaded on the front end and in the editor.
+//
+// Colours come from the active theme's palette, with fallbacks.
+
+$primary: var(--wp--preset--color--primary, #0f4c5c);
+$accent: var(--wp--preset--color--accent, #e9a23b);
+$muted: var(--wp--preset--color--muted, #5f6b7a);
+
+.wp-block-grant-portal-program-deadline {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: fit-content;
+	margin: 0;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: var(--wp--preset--font-size--x-small, 13px);
+	font-weight: 600;
+	line-height: 1.4;
+
+	svg {
+		flex: none;
+	}
+
+	// More than 7 days left.
+	&.is-open {
+		color: $primary;
+		background-color: color-mix(in srgb, #{$primary} 10%, transparent);
+	}
+
+	// 7 days or less: amber, to catch the eye.
+	&.is-closing-soon {
+		color: #7a4a00;
+		background-color: color-mix(in srgb, #{$accent} 25%, transparent);
+	}
+
+	// Deadline passed.
+	&.is-closed {
+		color: $muted;
+		background-color: color-mix(in srgb, #{$muted} 12%, transparent);
+	}
+}

@@ -84,6 +84,7 @@ final class Plugin {
 		// Block editor.
 		( new Editor\ProgramDetailsPanel( $assets ) )->register();
 		( new Blocks\BlockStyles( $assets ) )->register();
+		( new Blocks\BlockTypes() )->register();
 		( new Bindings\ProgramDataSource() )->register();
 
 		// Admin pages.

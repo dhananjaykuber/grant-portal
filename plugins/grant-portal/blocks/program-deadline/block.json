@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/program-deadline",
+	"version": "0.1.0",
+	"title": "Program Deadline",
+	"category": "widgets",
+	"icon": "clock",
+	"description": "Shows when a program closes, e.g. \"Closes in 12 days\". Highlighted when closing soon, grey once closed.",
+	"keywords": [ "deadline", "closing", "grant", "fellowship" ],
+	"textdomain": "grant-portal",
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"html": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}
