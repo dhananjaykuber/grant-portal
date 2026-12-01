@@ -12,6 +12,11 @@ $contrast: var(--wp--preset--color--contrast, #1f2933);
 $muted: var(--wp--preset--color--muted, #5f6b7a);
 $border: var(--wp--preset--color--border, #e5e7eb);
 $base: var(--wp--preset--color--base, #fff);
+
+// Field borders: darker than the theme's divider colour, so fields are easy
+// to see. Mixed from the theme's text colour, so they follow any theme.
+$input-border: color-mix(in srgb, #{$contrast} 30%, #{$base});
+$input-border-hover: color-mix(in srgb, #{$contrast} 50%, #{$base});
 $error: #b42318;
 
 @mixin styles {
@@ -48,12 +53,16 @@ $error: #b42318;
 		width: 100%;
 		box-sizing: border-box;
 		padding: 10px 14px;
-		border: 1px solid $border;
+		border: 1px solid $input-border;
 		border-radius: 8px;
 		background-color: $base;
 		color: $contrast;
 		font: inherit;
 		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+		&:hover:not(:disabled) {
+			border-color: $input-border-hover;
+		}
 
 		&:focus {
 			outline: none;
@@ -66,6 +75,19 @@ $error: #b42318;
 		}
 	}
 
+	// Dropdowns: replace the browser's arrow (which sits against the edge)
+	// with our own chevron, 14px from the right like the text on the left.
+	select.gp-form__input {
+		appearance: none;
+		padding-right: 40px;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f6b7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 14px center;
+		background-size: 14px;
+		cursor: pointer;
+		text-overflow: ellipsis;
+	}
+
 	.gp-form__help {
 		margin: 0;
 		font-size: var(--wp--preset--font-size--x-small, 13px);
@@ -73,7 +95,9 @@ $error: #b42318;
 	}
 
 	// Field with an error: red border and message.
-	.has-error .gp-form__input {
+	// (Also on hover, which would otherwise turn the border grey.)
+	.has-error .gp-form__input,
+	.has-error .gp-form__input:hover {
 		border-color: $error;
 	}
 
