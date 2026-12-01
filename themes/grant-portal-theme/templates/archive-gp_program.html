@@ -1,0 +1,61 @@
+<!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","style":{"spacing":{"padding":{"top":"64px","bottom":"96px"},"blockGap":"48px"}},"layout":{"type":"constrained"}} -->
+<main class="wp-block-group" style="padding-top:64px;padding-bottom:96px">
+
+	<!-- wp:group {"align":"wide","style":{"spacing":{"blockGap":"12px"}},"layout":{"type":"constrained","contentSize":"720px","justifyContent":"left"}} -->
+	<div class="wp-block-group alignwide">
+		<!-- wp:heading {"level":1} -->
+		<h1 class="wp-block-heading">Find funding</h1>
+		<!-- /wp:heading -->
+
+		<!-- wp:paragraph {"textColor":"muted","fontSize":"medium"} -->
+		<p class="has-muted-color has-text-color has-medium-font-size">Browse open grants and fellowships, check who can apply, and apply online before the deadline.</p>
+		<!-- /wp:paragraph -->
+	</div>
+	<!-- /wp:group -->
+
+	<!-- wp:query {"queryId":1,"query":{"inherit":true},"align":"wide","layout":{"type":"default"}} -->
+	<div class="wp-block-query alignwide">
+
+		<!-- wp:post-template {"layout":{"type":"grid","columnCount":3,"minimumColumnWidth":"280px"},"style":{"spacing":{"blockGap":"24px"}}} -->
+
+			<!-- wp:group {"className":"program-card","style":{"spacing":{"padding":{"top":"24px","bottom":"24px","left":"24px","right":"24px"},"blockGap":"12px"},"border":{"width":"1px","radius":"12px"},"dimensions":{"minHeight":"100%"}},"backgroundColor":"base","borderColor":"border","layout":{"type":"flex","orientation":"vertical","justifyContent":"stretch"}} -->
+			<div class="wp-block-group program-card has-border-color has-border-border-color has-base-background-color has-background" style="border-width:1px;border-radius:12px;min-height:100%;padding-top:24px;padding-right:24px;padding-bottom:24px;padding-left:24px">
+
+				<!-- wp:post-terms {"term":"gp_program_type","textColor":"muted","fontSize":"x-small","style":{"typography":{"fontWeight":"600","letterSpacing":"0.08em","textTransform":"uppercase"}}} /-->
+
+				<!-- wp:post-title {"level":2,"isLink":true,"fontSize":"medium","style":{"elements":{"link":{"color":{"text":"var:preset|color|contrast"}}}}} /-->
+
+				<!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"grant-portal/program","args":{"key":"max_award"}}}},"textColor":"contrast","style":{"typography":{"fontWeight":"700"}}} -->
+				<p class="has-contrast-color has-text-color" style="font-weight:700">Up to ₹0</p>
+				<!-- /wp:paragraph -->
+
+				<!-- wp:post-excerpt {"excerptLength":20,"textColor":"muted","fontSize":"small"} /-->
+
+				<!-- wp:grant-portal/program-deadline {"style":{"spacing":{"margin":{"top":"auto"}}}} /-->
+
+			</div>
+			<!-- /wp:group -->
+
+		<!-- /wp:post-template -->
+
+		<!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"center"},"style":{"spacing":{"margin":{"top":"48px"}}}} -->
+			<!-- wp:query-pagination-previous /-->
+			<!-- wp:query-pagination-numbers /-->
+			<!-- wp:query-pagination-next /-->
+		<!-- /wp:query-pagination -->
+
+		<!-- wp:query-no-results -->
+			<!-- wp:paragraph {"textColor":"muted"} -->
+			<p class="has-muted-color has-text-color">No programs are open right now. Please check back soon.</p>
+			<!-- /wp:paragraph -->
+		<!-- /wp:query-no-results -->
+
+	</div>
+	<!-- /wp:query -->
+
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","area":"footer","tagName":"footer"} /-->
