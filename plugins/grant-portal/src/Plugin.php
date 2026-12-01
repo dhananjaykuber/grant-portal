@@ -90,6 +90,13 @@ final class Plugin {
 		( new Blocks\BlockTypes() )->register();
 		( new Bindings\ProgramDataSource() )->register();
 
+		// Accounts: where logged-in users go, and pages only guests may see.
+		$redirects = new Users\Redirects();
+		( new Users\GuestOnlyPages( $redirects, array( 'grant-portal/registration-form' ) ) )->register();
+
+		// REST API.
+		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects ) )->register();
+
 		// Admin pages.
 		( new Admin\ReviewPage() )->register();
 
