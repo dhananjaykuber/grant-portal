@@ -33,7 +33,7 @@ export function setFieldError( form, name, message ) {
 		return;
 	}
 
-	const input = field.querySelector( 'input' );
+	const input = field.querySelector( 'input, select, textarea' );
 	const slot = field.querySelector( '.gp-form__error' );
 	const help = field.querySelector( '.gp-form__help' );
 
