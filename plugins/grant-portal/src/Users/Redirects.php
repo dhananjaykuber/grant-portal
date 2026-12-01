@@ -23,6 +23,22 @@ use GrantPortal\PostTypes\Program;
 final class Redirects {
 
 	/**
+	 * Tells staff and applicants apart.
+	 *
+	 * @var UserTypes
+	 */
+	private readonly UserTypes $user_types;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param UserTypes $user_types Tells staff and applicants apart.
+	 */
+	public function __construct( UserTypes $user_types ) {
+		$this->user_types = $user_types;
+	}
+
+	/**
 	 * URL for a user who has just logged in, or is already logged in.
 	 *
 	 * @param int    $user_id   User ID.
@@ -30,9 +46,9 @@ final class Redirects {
 	 * @return string
 	 */
 	public function after_login( int $user_id, string $requested = '' ): string {
-		$default = $this->is_staff( $user_id )
+		$default = $this->user_types->is_staff( $user_id )
 			? admin_url()
-			: (string) get_post_type_archive_link( Program::POST_TYPE );
+			: $this->applicant_home();
 
 		// Only allow pages on this site, never other websites.
 		$url = '' === $requested ? $default : wp_validate_redirect( $requested, $default );
@@ -47,12 +63,11 @@ final class Redirects {
 	}
 
 	/**
-	 * Whether the user works in wp-admin: reviewers, program managers, admins.
+	 * The applicant's starting page: the programs list (later: their dashboard).
 	 *
-	 * @param int $user_id User ID.
-	 * @return bool
+	 * @return string
 	 */
-	private function is_staff( int $user_id ): bool {
-		return user_can( $user_id, Roles::CAP_REVIEW ) || user_can( $user_id, 'edit_posts' );
+	public function applicant_home(): string {
+		return (string) get_post_type_archive_link( Program::POST_TYPE );
 	}
 }

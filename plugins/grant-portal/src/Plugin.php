@@ -90,9 +90,12 @@ final class Plugin {
 		( new Blocks\BlockTypes() )->register();
 		( new Bindings\ProgramDataSource() )->register();
 
-		// Accounts: where logged-in users go, and pages only guests may see.
-		$redirects = new Users\Redirects();
+		// Accounts: who is staff, where logged-in users go, pages only guests may see,
+		// applicants kept on the front end, and Log in / Log out links.
+		$user_types = new Users\UserTypes();
+		$redirects  = new Users\Redirects( $user_types );
 		( new Users\GuestOnlyPages( $redirects, array( 'grant-portal/registration-form', 'grant-portal/login-form' ) ) )->register();
+		( new Users\AdminAccess( $user_types, $redirects ) )->register();
 
 		// REST API.
 		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects ) )->register();
