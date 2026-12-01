@@ -1,0 +1,109 @@
+// Registration form. Loaded on the front end and in the editor.
+//
+// Colours come from the active theme's palette, with fallbacks.
+// The .gp-form__* classes are generic so the login form can reuse them.
+
+$primary: var(--wp--preset--color--primary, #0f4c5c);
+$contrast: var(--wp--preset--color--contrast, #1f2933);
+$muted: var(--wp--preset--color--muted, #5f6b7a);
+$border: var(--wp--preset--color--border, #e5e7eb);
+$base: var(--wp--preset--color--base, #fff);
+$error: #b42318;
+
+.wp-block-grant-portal-registration-form {
+
+	// Two columns on wider screens: first + last name side by side.
+	.gp-form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px 16px;
+	}
+
+	.gp-form__field {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.gp-form__field--half {
+		grid-column: span 1;
+
+		@media (max-width: 599px) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.gp-form__label {
+		font-size: var(--wp--preset--font-size--small, 15px);
+		font-weight: 600;
+		color: $contrast;
+	}
+
+	.gp-form__input {
+		width: 100%;
+		box-sizing: border-box;
+		padding: 10px 14px;
+		border: 1px solid $border;
+		border-radius: 8px;
+		background-color: $base;
+		color: $contrast;
+		font: inherit;
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+		&:focus {
+			outline: none;
+			border-color: $primary;
+			box-shadow: 0 0 0 3px color-mix(in srgb, #{$primary} 20%, transparent);
+		}
+
+		&:disabled {
+			background-color: color-mix(in srgb, #{$border} 30%, #{$base});
+		}
+	}
+
+	.gp-form__help {
+		margin: 0;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		color: $muted;
+	}
+
+	// Field with an error: red border and message.
+	.has-error .gp-form__input {
+		border-color: $error;
+	}
+
+	.gp-form__error {
+		margin: 0;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		font-weight: 600;
+		color: $error;
+	}
+
+	// Message above the form, e.g. "Please fix the highlighted fields below."
+	.gp-form__notice {
+		margin: 0 0 24px;
+		padding: 12px 16px;
+		border-left: 4px solid $error;
+		border-radius: 4px;
+		background-color: color-mix(in srgb, #{$error} 8%, transparent);
+		color: $error;
+		font-weight: 600;
+	}
+
+	.gp-form__submit {
+		grid-column: 1 / -1;
+		justify-self: start;
+		margin-top: 8px;
+		cursor: pointer;
+	}
+
+	// Spam trap: moved off screen, so people never see it.
+	.gp-form__trap {
+		position: absolute;
+		left: -9999px;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+}

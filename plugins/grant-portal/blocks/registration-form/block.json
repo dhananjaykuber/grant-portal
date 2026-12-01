@@ -1,0 +1,28 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/registration-form",
+	"version": "0.1.0",
+	"title": "Registration Form",
+	"category": "widgets",
+	"icon": "admin-users",
+	"description": "Lets applicants create an account: name, organisation, email and password. Sends the form in the background, without reloading the page.",
+	"keywords": [
+		"register",
+		"sign up",
+		"account",
+		"applicant"
+	],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}
