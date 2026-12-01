@@ -24,6 +24,18 @@
 	<!-- PHP compatibility checks. -->
 	<rule ref="PHPCompatibilityWP"/>
 
+	<!--
+	PHPCompatibility 9.x predates PHP 8.1 enums and reads enum methods as
+	plain functions, wrongly flagging $this and self. Skip just those two
+	checks for src/Domain/, where enums live. Remove once on PHPCompatibility 10.
+	-->
+	<rule ref="PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext">
+		<exclude-pattern>/src/Domain/*</exclude-pattern>
+	</rule>
+	<rule ref="PHPCompatibility.FunctionDeclarations.NewParamTypeDeclarations.SelfOutsideClassScopeFound">
+		<exclude-pattern>/src/Domain/*</exclude-pattern>
+	</rule>
+
 	<!-- WordPress Coding Standards: Core + Extra + Docs. -->
 	<rule ref="WordPress"/>
 
