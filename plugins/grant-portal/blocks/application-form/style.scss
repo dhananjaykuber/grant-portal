@@ -1,0 +1,373 @@
+// Application form styles. Loaded on the front end and in the editor.
+// The shared field styles live in ../_shared/_form.scss.
+
+@use "../_shared/form";
+
+$primary: var(--wp--preset--color--primary, #0f4c5c);
+$contrast: var(--wp--preset--color--contrast, #1f2933);
+$muted: var(--wp--preset--color--muted, #5f6b7a);
+$border: var(--wp--preset--color--border, #e5e7eb);
+$base: var(--wp--preset--color--base, #fff);
+$surface: var(--wp--preset--color--surface, #faf8f5);
+$success: #067647;
+$error: #b42318;
+
+.wp-block-grant-portal-application-form {
+	@include form.styles;
+
+	// One column: fields stack, full width.
+	.gp-form {
+		display: block;
+	}
+
+	// Two columns: short fields marked "half" in FormSchema sit side by side;
+	// everything else spans both. On phones every field is full width.
+	.gp-apply__fields {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 24px 16px;
+	}
+
+	// "Application for" + program name + amount/deadline.
+	.gp-apply__header {
+		margin-bottom: 32px;
+
+		p {
+			margin: 0;
+		}
+	}
+
+	.gp-apply__eyebrow {
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: $muted;
+	}
+
+	.gp-apply__program {
+		font-size: var(--wp--preset--font-size--large, 28px);
+		font-weight: 700;
+		line-height: 1.2;
+
+		a {
+			color: $contrast;
+			text-decoration: none;
+		}
+	}
+
+	.gp-apply__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 20px;
+		margin-top: 8px !important;
+		color: $muted;
+		font-size: var(--wp--preset--font-size--small, 15px);
+	}
+
+	.gp-apply__loading {
+		color: $muted;
+	}
+
+	// ① Organisation ─ ② Project ─ … stepper.
+	.gp-steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0 0 32px;
+		padding: 0;
+		list-style: none;
+		counter-reset: none;
+	}
+
+	.gp-steps__step {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 14px 8px 8px;
+		border: 1px solid $border;
+		border-radius: 999px;
+		background: $base;
+		color: $muted;
+		font: inherit;
+		font-size: var(--wp--preset--font-size--small, 15px);
+		font-weight: 600;
+		cursor: pointer;
+
+		&[aria-current="step"] {
+			border-color: $primary;
+			color: $primary;
+
+			.gp-steps__number {
+				background: $primary;
+				color: $base;
+			}
+		}
+	}
+
+	.gp-steps__number {
+		display: inline-grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		background: $surface;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+	}
+
+	.gp-apply__panel-title {
+		margin: 0 0 24px;
+		font-size: var(--wp--preset--font-size--large, 28px);
+
+		&:focus {
+			outline: none;
+		}
+	}
+
+	.gp-form__optional {
+		font-weight: 400;
+		color: $muted;
+	}
+
+	textarea.gp-form__input {
+		min-height: 120px;
+		resize: vertical;
+	}
+
+	.gp-form__counter {
+		align-self: flex-end;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		color: $muted;
+	}
+
+	// Budget lines: category | description | amount | remove.
+	.gp-budget {
+		display: grid;
+		gap: 8px;
+	}
+
+	// Space between budget lines.
+	.gp-budget__rows {
+		display: grid;
+		gap: 10px;
+	}
+
+	.gp-budget__head,
+	.gp-budget__row {
+		display: grid;
+		grid-template-columns: 160px minmax(0, 1fr) 140px 36px;
+		gap: 8px;
+		align-items: center;
+	}
+
+	.gp-budget__head {
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		font-weight: 600;
+		color: $muted;
+	}
+
+	@media (max-width: 599px) {
+
+		.gp-budget__head {
+			display: none;
+		}
+
+		.gp-budget__row {
+			grid-template-columns: 1fr 36px;
+			padding-bottom: 8px;
+			border-bottom: 1px solid $border;
+
+			> :nth-child(2),
+			> :nth-child(3) {
+				grid-column: 1;
+			}
+		}
+	}
+
+	.gp-budget__remove {
+		width: 36px;
+		height: 36px;
+		border: 1px solid $border;
+		border-radius: 8px;
+		background: $base;
+		color: $muted;
+		font-size: 20px;
+		line-height: 1;
+		cursor: pointer;
+
+		&:hover {
+			border-color: $error;
+			color: $error;
+		}
+	}
+
+	.gp-budget__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+		margin-top: 4px;
+	}
+
+	.gp-budget__add {
+		padding: 8px 14px;
+		border: 1px dashed $primary;
+		border-radius: 8px;
+		background: transparent;
+		color: $primary;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.gp-budget__total {
+		margin: 0;
+
+		strong {
+			font-size: var(--wp--preset--font-size--medium, 20px);
+			color: $contrast;
+		}
+
+		&.is-over strong {
+			color: $error;
+		}
+	}
+
+	.gp-budget__max {
+		color: $muted;
+	}
+
+	// Review summary.
+	.gp-review {
+		display: grid;
+		gap: 16px;
+		margin-bottom: 24px;
+	}
+
+	.gp-review__section {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 8px;
+		padding: 20px;
+		border: 1px solid $border;
+		border-radius: 12px;
+
+		h3 {
+			margin: 0;
+			font-size: var(--wp--preset--font-size--medium, 20px);
+		}
+
+		dl {
+			grid-column: 1 / -1;
+			display: grid;
+			grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+			gap: 8px 16px;
+			margin: 0;
+		}
+
+		dt {
+			color: $muted;
+			font-size: var(--wp--preset--font-size--small, 15px);
+		}
+
+		dd {
+			margin: 0;
+			white-space: pre-line;
+			overflow-wrap: anywhere;
+
+			&.is-missing {
+				color: $error;
+				font-weight: 600;
+			}
+		}
+
+		@media (max-width: 599px) {
+
+			dl {
+				grid-template-columns: 1fr;
+			}
+
+			dd {
+				margin-bottom: 8px;
+			}
+		}
+	}
+
+	.gp-review__edit {
+		align-self: start;
+		border: 0;
+		background: none;
+		color: $primary;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		text-decoration: underline;
+	}
+
+	// Back · saved · Save draft · Save and continue / Submit.
+	.gp-apply__nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+		margin-top: 40px;
+		padding-top: 24px;
+		border-top: 1px solid $border;
+	}
+
+	.gp-apply__saved {
+		margin-right: auto;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		color: $muted;
+	}
+
+	.gp-apply__back,
+	.gp-apply__save {
+		padding: 10px 18px;
+		border: 2px solid $border;
+		border-radius: 8px;
+		background: $base;
+		color: $contrast;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover {
+			border-color: $contrast;
+		}
+	}
+
+	.gp-apply__next,
+	.gp-apply__submit {
+		cursor: pointer;
+
+		&:disabled {
+			opacity: 0.7;
+			cursor: progress;
+		}
+	}
+
+	.gp-apply__status {
+		font-weight: 600;
+		margin: 0 0 16px;
+	}
+
+	// Notices: info (blue-grey) and success (green), next to the shared error style.
+	.gp-form__notice.is-info {
+		border-left-color: $primary;
+		background-color: color-mix(in srgb, #{$primary} 8%, transparent);
+		color: $contrast;
+		font-weight: 400;
+	}
+
+	.gp-form__notice.is-success {
+		border-left-color: $success;
+		background-color: color-mix(in srgb, #{$success} 8%, transparent);
+		color: $success;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+}

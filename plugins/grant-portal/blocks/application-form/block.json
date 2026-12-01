@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/application-form",
+	"version": "0.1.0",
+	"title": "Application Form",
+	"category": "widgets",
+	"icon": "clipboard",
+	"description": "The step-by-step application form for a program (/apply/?program=ID). Saves drafts and submits in the background, without reloading the page.",
+	"keywords": [ "apply", "application", "grant", "proposal" ],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide" ],
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}
