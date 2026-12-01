@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/login-form",
+	"version": "0.1.0",
+	"title": "Login Form",
+	"category": "widgets",
+	"icon": "lock",
+	"description": "Lets applicants and staff log in with their email and password. Sends the form in the background, without reloading the page.",
+	"keywords": [ "login", "log in", "sign in", "account" ],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}

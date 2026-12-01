@@ -1,0 +1,8 @@
+// Login form styles. Loaded on the front end and in the editor.
+// The shared form styles live in ../_shared/_form.scss.
+
+@use "../_shared/form";
+
+.wp-block-grant-portal-login-form {
+	@include form.styles;
+}
