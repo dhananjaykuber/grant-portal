@@ -1,0 +1,49 @@
+// Header (parts/header.html).
+//
+// Only what theme.json cannot do: responsive changes.
+//
+// Mobile:  Grant Portal        [Apply now]  ☰
+// Desktop: Grant Portal   Programs  How it works  [Log in]  [Apply now]
+
+@use "breakpoints" as *;
+
+.site-header {
+
+	// Keep the site name on one line.
+	.wp-block-site-title {
+		white-space: nowrap;
+	}
+
+	@include mobile {
+
+		// Less space between the button and the menu icon.
+		.site-header__actions {
+			gap: 12px;
+		}
+
+		// Menu icon goes to the far right, after the buttons.
+		.site-header__nav {
+			order: 2;
+		}
+
+		// "Log in" moves into the menu (see .site-header__mobile-only).
+		.site-header__login {
+			display: none;
+		}
+
+		// Smaller buttons. Specific enough to beat the plugin's
+		// button styles (.wp-block-button.is-style-primary > ...).
+		.wp-block-buttons > .wp-block-button > .wp-block-button__link {
+			padding: 8px 14px;
+			font-size: var(--wp--preset--font-size--x-small);
+		}
+	}
+}
+
+// Menu links that only appear inside the mobile menu, e.g. "Log in".
+.wp-block-navigation .site-header__mobile-only {
+
+	@include desktop {
+		display: none;
+	}
+}

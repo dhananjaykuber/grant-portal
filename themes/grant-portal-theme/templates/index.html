@@ -1,5 +1,7 @@
-<!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} -->
-<main class="wp-block-group">
+<!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","style":{"spacing":{"padding":{"top":"64px","bottom":"64px"}}},"layout":{"type":"constrained"}} -->
+<main class="wp-block-group" style="padding-top:64px;padding-bottom:64px">
 	<!-- wp:query {"queryId":1,"query":{"inherit":true}} -->
 	<div class="wp-block-query">
 		<!-- wp:post-template -->
@@ -16,3 +18,5 @@
 	<!-- /wp:query -->
 </main>
 <!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","area":"footer","tagName":"footer"} /-->

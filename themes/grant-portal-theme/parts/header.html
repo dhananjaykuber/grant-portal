@@ -1,0 +1,37 @@
+<!-- wp:group {"align":"full","className":"site-header","style":{"position":{"type":"sticky","top":"0px"},"spacing":{"padding":{"top":"16px","bottom":"16px"}},"border":{"bottom":{"color":"var:preset|color|border","width":"1px"}}},"backgroundColor":"base","layout":{"type":"constrained"}} -->
+<div class="wp-block-group alignfull site-header has-base-background-color has-background" style="border-bottom-color:var(--wp--preset--color--border);border-bottom-width:1px;padding-top:16px;padding-bottom:16px">
+
+	<!-- wp:group {"align":"wide","layout":{"type":"flex","flexWrap":"nowrap","justifyContent":"space-between"}} -->
+	<div class="wp-block-group alignwide">
+
+		<!-- wp:site-title {"level":0,"fontSize":"medium","style":{"typography":{"fontWeight":"700"},"elements":{"link":{"color":{"text":"var:preset|color|contrast"}}}}} /-->
+
+		<!-- wp:group {"className":"site-header__actions","style":{"spacing":{"blockGap":"32px"}},"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+		<div class="wp-block-group site-header__actions">
+
+			<!-- wp:navigation {"overlayMenu":"mobile","className":"site-header__nav","style":{"typography":{"fontWeight":"500"},"spacing":{"blockGap":"28px"}},"layout":{"type":"flex","justifyContent":"right"}} -->
+				<!-- wp:navigation-link {"label":"Programs","url":"/programs/","kind":"custom","isTopLevelLink":true} /-->
+				<!-- wp:navigation-link {"label":"How it works","url":"/#how-it-works","kind":"custom","isTopLevelLink":true} /-->
+				<!-- wp:navigation-link {"label":"Log in","url":"/wp-login.php","kind":"custom","isTopLevelLink":true,"className":"site-header__mobile-only"} /-->
+			<!-- /wp:navigation -->
+
+			<!-- wp:buttons {"style":{"spacing":{"blockGap":"12px"}},"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+			<div class="wp-block-buttons">
+				<!-- wp:button {"className":"is-style-secondary site-header__login"} -->
+				<div class="wp-block-button is-style-secondary site-header__login"><a class="wp-block-button__link wp-element-button" href="/wp-login.php">Log in</a></div>
+				<!-- /wp:button -->
+
+				<!-- wp:button {"className":"is-style-primary"} -->
+				<div class="wp-block-button is-style-primary"><a class="wp-block-button__link wp-element-button" href="/programs/">Apply now</a></div>
+				<!-- /wp:button -->
+			</div>
+			<!-- /wp:buttons -->
+
+		</div>
+		<!-- /wp:group -->
+
+	</div>
+	<!-- /wp:group -->
+
+</div>
+<!-- /wp:group -->

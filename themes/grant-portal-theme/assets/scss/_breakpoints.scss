@@ -1,0 +1,20 @@
+// Screen-size breakpoints.
+//
+// $mobile matches WordPress's Navigation block: below 600px it collapses
+// into the menu button, so header changes switch at the same width.
+
+$mobile: 600px;
+
+// Styles for screens narrower than $mobile.
+@mixin mobile {
+	@media (max-width: #{$mobile - 1px}) {
+		@content;
+	}
+}
+
+// Styles for screens $mobile and wider.
+@mixin desktop {
+	@media (min-width: $mobile) {
+		@content;
+	}
+}
