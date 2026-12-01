@@ -8,11 +8,15 @@
  *     assets/scss/admin.scss        -> build/css/admin.css
  * - Files starting with "_" (e.g. _variables.scss) are partials:
  *   they are imported by other files, not built on their own.
+ * - One entry per block: every blocks/{name}/ folder with a block.json
+ *   is built to build/blocks/{name}/ (index.js, index.css, block.json,
+ *   render.php), ready for register_block_type().
  * - Production optimisations: minified JS and CSS, comments and
  *   console.* calls removed, no empty JS files for SCSS entries.
  */
 const fs = require( 'fs' );
 const path = require( 'path' );
+const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
 const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
 const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 const RemoveEmptyScriptsPlugin = require( 'webpack-remove-empty-scripts' );
@@ -85,12 +89,40 @@ const getEntries = ( folder, extension, outputDir ) => {
 		}, {} );
 };
 
+/**
+ * Builds one webpack entry per block: blocks/{name}/index.js.
+ *
+ * @return {Object} Entries, e.g. { 'blocks/program-deadline/index': './blocks/program-deadline/index.js' }.
+ */
+const getBlockEntries = () => {
+	const dir = path.resolve( __dirname, 'blocks' );
+
+	if ( ! fs.existsSync( dir ) ) {
+		return {};
+	}
+
+	return fs
+		.readdirSync( dir )
+		.filter( ( name ) =>
+			fs.existsSync( path.join( dir, name, 'block.json' ) )
+		)
+		.reduce( ( entries, name ) => {
+			entries[ `blocks/${ name }/index` ] = path.join(
+				dir,
+				name,
+				'index.js'
+			);
+			return entries;
+		}, {} );
+};
+
 module.exports = {
 	...defaultConfig,
 
 	entry: {
 		...getEntries( 'assets/js', '.js', 'js' ),
 		...getEntries( 'assets/scss', '.scss', 'css' ),
+		...getBlockEntries(),
 	},
 
 	output: {
@@ -117,6 +149,18 @@ module.exports = {
 		} ),
 
 		new RtlCssNextToSourcePlugin(),
+
+		// Copy each block's block.json and render.php next to its built files.
+		new CopyWebpackPlugin( {
+			patterns: [
+				{
+					from: '*/{block.json,render.php}',
+					context: path.resolve( __dirname, 'blocks' ),
+					to: 'blocks/[path][name][ext]',
+					noErrorOnMissing: true,
+				},
+			],
+		} ),
 
 		// SCSS entries make an empty .js file as a side effect: delete it.
 		new RemoveEmptyScriptsPlugin( {

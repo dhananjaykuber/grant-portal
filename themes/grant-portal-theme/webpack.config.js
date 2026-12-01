@@ -1,5 +1,8 @@
 /**
- * Webpack config for the Grant Portal theme (same setup as the plugin).
+ * Webpack config for the Grant Portal theme.
+ *
+ * Same setup as the plugin's config, without block building:
+ * blocks live in the Grant Portal plugin only.
  *
  * Extends the default @wordpress/scripts config and adds:
  * - One entry per file: every assets/js/*.js and assets/scss/*.scss
