@@ -5,6 +5,10 @@
 
 $mobile: 600px;
 
+// Matches WordPress's Columns block: below 782px, columns stack on top
+// of each other; from 782px they sit side by side.
+$columns: 782px;
+
 // Styles for screens narrower than $mobile.
 @mixin mobile {
 	@media (max-width: #{$mobile - 1px}) {
@@ -15,6 +19,13 @@ $mobile: 600px;
 // Styles for screens $mobile and wider.
 @mixin desktop {
 	@media (min-width: $mobile) {
+		@content;
+	}
+}
+
+// Styles for screens where Columns sit side by side.
+@mixin columns-side-by-side {
+	@media (min-width: $columns) {
 		@content;
 	}
 }

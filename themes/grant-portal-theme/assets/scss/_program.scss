@@ -1,0 +1,22 @@
+// Single program page (templates/single-gp_program.html).
+//
+// Only what theme.json cannot do: the sticky sidebar and link hover effects.
+
+@use "breakpoints" as *;
+@use "mixins" as *;
+
+// "← All programs": no underline, same animated underline as the menus on hover.
+.program-back-link a {
+	@include link-underline(currentColor, 4px);
+}
+
+// Sidebar stays visible while scrolling, just below the sticky header
+// (and the admin bar, when logged in). Only when it sits beside the
+// content: once columns stack on small screens, it scrolls normally.
+.program-sidebar {
+
+	@include columns-side-by-side {
+		position: sticky;
+		top: calc(var(--wp-admin--admin-bar--height, 0px) + 96px);
+	}
+}
