@@ -1,17 +1,27 @@
 // Header (parts/header.html).
 //
-// Only what theme.json cannot do: responsive changes.
+// Only what theme.json cannot do: responsive changes and hover effects.
 //
 // Mobile:  Grant Portal        [Apply now]  ☰
 // Desktop: Grant Portal   Programs  How it works  [Log in]  [Apply now]
 
 @use "breakpoints" as *;
+@use "mixins" as *;
 
 .site-header {
 
 	// Keep the site name on one line.
 	.wp-block-site-title {
 		white-space: nowrap;
+	}
+
+	// Menu links: a line grows underneath from the left on hover,
+	// and stays under the link for the current page.
+	@include desktop {
+
+		.site-header__nav .wp-block-navigation-item__content {
+			@include link-underline(var(--wp--preset--color--primary));
+		}
 	}
 
 	@include mobile {

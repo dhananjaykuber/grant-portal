@@ -1,7 +1,8 @@
 // Main theme stylesheet -> build/css/style.css.
 //
 // theme.json handles colours, fonts, spacing and buttons.
-// Add SCSS here only for what theme.json cannot do (e.g. responsive tweaks),
-// one partial per area of the site.
+// Add SCSS here only for what theme.json cannot do (e.g. responsive tweaks,
+// hover effects), one partial per area of the site.
 
 @use "header";
+@use "footer";

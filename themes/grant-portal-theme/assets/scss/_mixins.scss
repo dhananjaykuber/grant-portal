@@ -1,0 +1,39 @@
+// Reusable style snippets.
+
+// Animated underline: a line grows underneath from the left on hover
+// and keyboard focus, and stays under the link for the current page.
+//
+// $color:  line colour. currentColor = same colour as the link text.
+// $offset: distance below the text.
+@mixin link-underline($color: currentColor, $offset: 6px) {
+	position: relative;
+	text-decoration: none;
+
+	&::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -$offset;
+		height: 2px;
+		border-radius: 2px;
+		background-color: $color;
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform 0.2s ease;
+	}
+
+	&:hover::after,
+	&:focus-visible::after,
+	&[aria-current="page"]::after {
+		transform: scaleX(1);
+	}
+
+	// No animation for visitors who turn off motion in their system settings.
+	@media (prefers-reduced-motion: reduce) {
+
+		&::after {
+			transition: none;
+		}
+	}
+}

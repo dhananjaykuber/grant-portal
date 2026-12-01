@@ -1,0 +1,17 @@
+// Footer (parts/footer.html).
+//
+// Only what theme.json cannot do: hover effects.
+
+@use "breakpoints" as *;
+@use "mixins" as *;
+
+.site-footer {
+
+	// Menu links: same underline as the header, in the link colour (white).
+	@include desktop {
+
+		.site-footer__nav .wp-block-navigation-item__content {
+			@include link-underline(currentColor, 4px);
+		}
+	}
+}
