@@ -126,6 +126,12 @@ module.exports = {
 
 	optimization: {
 		...defaultConfig.optimization,
+
+		// The default config moves any file named style.scss into a separate
+		// "style-*" chunk (made for blocks), which renames css/style.css to
+		// css/style-style.css. We name our own outputs, so turn that off.
+		splitChunks: false,
+
 		minimize: isProduction,
 		minimizer: [
 			new TerserPlugin( {
