@@ -104,6 +104,12 @@ final class Plugin {
 		// REST API.
 		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects ) )->register();
 		( new Rest\LoginEndpoint( new Users\Login(), $redirects ) )->register();
+		( new Rest\ApplicationsEndpoint(
+			new Applications\ApplicationService(
+				new Applications\ApplicationRepository( $form_schema ),
+				new Applications\ApplicationValidator( $form_schema )
+			)
+		) )->register();
 
 		// Admin pages.
 		( new Admin\ReviewPage() )->register();
