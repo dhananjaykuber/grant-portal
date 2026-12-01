@@ -67,6 +67,9 @@ final class Plugin {
 		( new PostTypes\Program() )->register();
 		( new PostTypes\Application() )->register();
 
+		// Post statuses.
+		( new PostStatuses\ApplicationStatuses() )->register();
+
 		// Taxonomies.
 		( new Taxonomies\FocusArea() )->register();
 		( new Taxonomies\ProgramType() )->register();
