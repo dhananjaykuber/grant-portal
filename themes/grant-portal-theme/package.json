@@ -1,0 +1,15 @@
+{
+	"name": "grant-portal-theme",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Styles and scripts for the Grant Portal block theme.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"build": "wp-scripts build",
+		"start": "wp-scripts start"
+	},
+	"devDependencies": {
+		"@wordpress/scripts": "^37.2.0",
+		"webpack-remove-empty-scripts": "^1.1.1"
+	}
+}
