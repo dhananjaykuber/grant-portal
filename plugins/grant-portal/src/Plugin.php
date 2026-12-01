@@ -81,6 +81,9 @@ final class Plugin {
 		( new Meta\ProgramMeta() )->register();
 		( new Meta\ApplicationMeta() )->register();
 
+		// Queries.
+		( new Query\ProgramQuery() )->register();
+
 		// Block editor.
 		( new Editor\ProgramDetailsPanel( $assets ) )->register();
 		( new Blocks\BlockStyles( $assets ) )->register();
