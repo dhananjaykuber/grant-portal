@@ -141,7 +141,7 @@
 				},
 				"border": {
 					"radius": "8px",
-					"width": "1px",
+					"width": "2px",
 					"style": "solid",
 					"color": "var:preset|color|primary"
 				},
