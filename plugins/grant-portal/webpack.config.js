@@ -10,7 +10,8 @@
  *   they are imported by other files, not built on their own.
  * - One entry per block: every blocks/{name}/ folder with a block.json
  *   is built to build/blocks/{name}/ (index.js, index.css, block.json,
- *   render.php), ready for register_block_type().
+ *   render.php, and view.js for front-end behaviour if the block has one),
+ *   ready for register_block_type().
  * - Production optimisations: minified JS and CSS, comments and
  *   console.* calls removed, no empty JS files for SCSS entries.
  */
@@ -90,7 +91,8 @@ const getEntries = ( folder, extension, outputDir ) => {
 };
 
 /**
- * Builds one webpack entry per block: blocks/{name}/index.js.
+ * Builds the webpack entries for each block: blocks/{name}/index.js (editor)
+ * and, when present, blocks/{name}/view.js (front end).
  *
  * @return {Object} Entries, e.g. { 'blocks/program-deadline/index': './blocks/program-deadline/index.js' }.
  */
@@ -107,11 +109,13 @@ const getBlockEntries = () => {
 			fs.existsSync( path.join( dir, name, 'block.json' ) )
 		)
 		.reduce( ( entries, name ) => {
-			entries[ `blocks/${ name }/index` ] = path.join(
-				dir,
-				name,
-				'index.js'
-			);
+			[ 'index', 'view' ].forEach( ( file ) => {
+				const source = path.join( dir, name, `${ file }.js` );
+
+				if ( fs.existsSync( source ) ) {
+					entries[ `blocks/${ name }/${ file }` ] = source;
+				}
+			} );
 			return entries;
 		}, {} );
 };
