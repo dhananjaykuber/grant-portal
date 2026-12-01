@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Grant Portal
  * Description:       Publish grants and fellowships, collect applications, review them against a rubric and award funding.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.6
  * Requires PHP:      8.2
  * Author:            Dhananjay Kuber
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GRANT_PORTAL_VERSION', '0.1.0' );
+define( 'GRANT_PORTAL_VERSION', '0.2.0' );
 define( 'GRANT_PORTAL_FILE', __FILE__ );
 define( 'GRANT_PORTAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GRANT_PORTAL_URL', plugin_dir_url( __FILE__ ) );

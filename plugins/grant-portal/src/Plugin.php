@@ -60,6 +60,9 @@ final class Plugin {
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
+		// Re-runs setup (roles, permalinks) after the code is updated.
+		( new Core\Upgrader() )->register();
+
 		// Shared by every class that loads scripts or styles.
 		$assets = new Core\Assets();
 
