@@ -66,6 +66,9 @@ final class Plugin {
 		// Shared by every class that loads scripts or styles.
 		$assets = new Core\Assets();
 
+		// The application form's fields and rules, shared by meta, validation and storage.
+		$form_schema = new Applications\FormSchema();
+
 		// Post types.
 		( new PostTypes\Program() )->register();
 		( new PostTypes\Application() )->register();
@@ -79,7 +82,7 @@ final class Plugin {
 
 		// Meta fields.
 		( new Meta\ProgramMeta() )->register();
-		( new Meta\ApplicationMeta() )->register();
+		( new Meta\ApplicationMeta( $form_schema ) )->register();
 
 		// Queries.
 		( new Query\ProgramQuery() )->register();

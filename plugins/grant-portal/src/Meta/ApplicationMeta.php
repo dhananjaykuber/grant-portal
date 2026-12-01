@@ -9,14 +9,26 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Meta;
 
+use GrantPortal\Applications\FormSchema;
 use GrantPortal\PostTypes\Application;
 
 /**
- * Registers the extra fields stored on each application.
+ * Registers the fields stored on each application.
  *
- * More fields (proposal answers, budget lines) are added in later steps.
+ * - One meta key per form field, taken from FormSchema: "summary" => "_gp_summary".
+ * - A few keys the system fills in itself (program, requested total, submit time).
+ *
+ * Values are cleaned and checked by Applications\ApplicationValidator
+ * before they are saved; this class only declares the keys and types.
  */
 final class ApplicationMeta {
+
+	/**
+	 * Prefix of every application meta key.
+	 *
+	 * @var string
+	 */
+	public const PREFIX = '_gp_';
 
 	/**
 	 * ID of the program this application is for.
@@ -24,6 +36,46 @@ final class ApplicationMeta {
 	 * @var string
 	 */
 	public const PROGRAM_ID = '_gp_program_id';
+
+	/**
+	 * Budget total in whole rupees, always calculated on the server.
+	 *
+	 * @var string
+	 */
+	public const REQUESTED_AMOUNT = '_gp_requested_amount';
+
+	/**
+	 * When the application was submitted, "Y-m-d H:i:s" in the site's timezone.
+	 *
+	 * @var string
+	 */
+	public const SUBMITTED_AT = '_gp_submitted_at';
+
+	/**
+	 * Form fields.
+	 *
+	 * @var FormSchema
+	 */
+	private readonly FormSchema $schema;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param FormSchema $schema Form fields.
+	 */
+	public function __construct( FormSchema $schema ) {
+		$this->schema = $schema;
+	}
+
+	/**
+	 * Meta key for a form field: "summary" => "_gp_summary".
+	 *
+	 * @param string $field Field name from FormSchema.
+	 * @return string
+	 */
+	public static function key( string $field ): string {
+		return self::PREFIX . $field;
+	}
 
 	/**
 	 * Hooks the meta registration into WordPress.
@@ -40,18 +92,13 @@ final class ApplicationMeta {
 	 * @return void
 	 */
 	public function register_meta(): void {
-		register_post_meta(
-			Application::POST_TYPE,
-			self::PROGRAM_ID,
-			array(
-				'type'              => 'integer',
-				'description'       => __( 'Program this application is for.', 'grant-portal' ),
-				'single'            => true,
-				'default'           => 0,
-				'sanitize_callback' => 'absint',
-				'auth_callback'     => array( $this, 'can_edit' ),
-			)
-		);
+		$this->register_key( self::PROGRAM_ID, 'integer', __( 'Program this application is for.', 'grant-portal' ) );
+		$this->register_key( self::REQUESTED_AMOUNT, 'integer', __( 'Total amount requested, in rupees.', 'grant-portal' ) );
+		$this->register_key( self::SUBMITTED_AT, 'string', __( 'When the application was submitted.', 'grant-portal' ) );
+
+		foreach ( $this->schema->fields() as $name => $field ) {
+			$this->register_key( self::key( $name ), $this->meta_type( (string) $field['type'] ), (string) $field['label'] );
+		}
 	}
 
 	/**
@@ -64,5 +111,41 @@ final class ApplicationMeta {
 	 */
 	public function can_edit( $allowed, $meta_key, $post_id ): bool {
 		return current_user_can( 'edit_post', (int) $post_id );
+	}
+
+	/**
+	 * Registers one meta key.
+	 *
+	 * @param string $key         Meta key.
+	 * @param string $type        string, integer, boolean or array.
+	 * @param string $description Description.
+	 * @return void
+	 */
+	private function register_key( string $key, string $type, string $description ): void {
+		register_post_meta(
+			Application::POST_TYPE,
+			$key,
+			array(
+				'type'          => $type,
+				'description'   => $description,
+				'single'        => true,
+				'auth_callback' => array( $this, 'can_edit' ),
+			)
+		);
+	}
+
+	/**
+	 * Meta type for a form field type.
+	 *
+	 * @param string $field_type Field type from FormSchema.
+	 * @return string
+	 */
+	private function meta_type( string $field_type ): string {
+		return match ( $field_type ) {
+			'number'   => 'integer',
+			'checkbox' => 'boolean',
+			'budget'   => 'array',
+			default    => 'string',
+		};
 	}
 }
