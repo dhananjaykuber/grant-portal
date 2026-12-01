@@ -84,13 +84,16 @@ final class Assets {
 	}
 
 	/**
-	 * Enqueues build/css/{name}.css, and its RTL version on RTL sites.
+	 * Registers build/css/{name}.css without loading it yet.
 	 *
-	 * @param string   $name         File name without extension, e.g. "admin".
+	 * Use this when WordPress decides when to load the file, e.g. for
+	 * block styles (pass get_handle( $name ) as their style_handle).
+	 *
+	 * @param string   $name         File name without extension, e.g. "block-styles".
 	 * @param string[] $dependencies Style handles that must load first.
 	 * @return bool False if the file has not been built.
 	 */
-	public function enqueue_style( string $name, array $dependencies = array() ): bool {
+	public function register_style( string $name, array $dependencies = array() ): bool {
 		$file = 'css/' . $name . '.css';
 
 		if ( ! is_readable( $this->build_dir . $file ) ) {
@@ -100,7 +103,7 @@ final class Assets {
 		$asset  = $this->get_asset_data( 'css/' . $name );
 		$handle = $this->get_handle( $name );
 
-		wp_enqueue_style(
+		wp_register_style(
 			$handle,
 			$this->build_url . $file,
 			$dependencies,
@@ -111,6 +114,36 @@ final class Assets {
 		wp_style_add_data( $handle, 'rtl', 'replace' );
 
 		return true;
+	}
+
+	/**
+	 * Registers and loads build/css/{name}.css, and its RTL version on RTL sites.
+	 *
+	 * @param string   $name         File name without extension, e.g. "admin".
+	 * @param string[] $dependencies Style handles that must load first.
+	 * @return bool False if the file has not been built.
+	 */
+	public function enqueue_style( string $name, array $dependencies = array() ): bool {
+		if ( ! $this->register_style( $name, $dependencies ) ) {
+			return false;
+		}
+
+		wp_enqueue_style( $this->get_handle( $name ) );
+
+		return true;
+	}
+
+	/**
+	 * Absolute path to build/css/{name}.css.
+	 *
+	 * WordPress uses it to print small stylesheets inline instead of
+	 * as a separate file (fewer requests).
+	 *
+	 * @param string $name File name without extension, e.g. "block-styles".
+	 * @return string
+	 */
+	public function get_style_path( string $name ): string {
+		return $this->build_dir . 'css/' . $name . '.css';
 	}
 
 	/**

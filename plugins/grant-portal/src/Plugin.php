@@ -83,6 +83,7 @@ final class Plugin {
 
 		// Block editor.
 		( new Editor\ProgramDetailsPanel( $assets ) )->register();
+		( new Blocks\BlockStyles( $assets ) )->register();
 
 		// Admin pages.
 		( new Admin\ReviewPage() )->register();

@@ -1,0 +1,62 @@
+// Button block style variations, registered in src/Blocks/BlockStyles.php.
+//
+// Colours come from the active theme's palette (--wp--preset--color--*),
+// with fallbacks so the buttons still look right with any theme.
+// Colours picked in the editor for a single button (.has-background,
+// .has-text-color) always win over these.
+
+$primary: var(--wp--preset--color--primary, #0f4c5c);
+$contrast: var(--wp--preset--color--contrast, #1f2933);
+$base: var(--wp--preset--color--base, #fff);
+
+// Shared by both variations: shape, size and hover animation.
+%gp-button {
+	border-radius: 8px;
+	border-style: solid;
+	border-width: 1px;
+	padding: 10px 20px;
+	font-weight: 600;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+// Primary: filled, for the main action on a screen ("Apply now").
+.wp-block-button.is-style-primary > .wp-block-button__link {
+	@extend %gp-button;
+
+	&:not(.has-background) {
+		background-color: $primary;
+		border-color: $primary;
+	}
+
+	&:not(.has-text-color) {
+		color: $base;
+	}
+
+	&:hover,
+	&:focus-visible {
+		background-color: $contrast;
+		border-color: $contrast;
+		color: $base;
+	}
+}
+
+// Secondary: outlined, for other actions ("Log in", "Learn more").
+.wp-block-button.is-style-secondary > .wp-block-button__link {
+	@extend %gp-button;
+
+	&:not(.has-background) {
+		background-color: transparent;
+	}
+
+	&:not(.has-text-color) {
+		color: $contrast;
+		border-color: $contrast;
+	}
+
+	&:hover,
+	&:focus-visible {
+		background-color: $contrast;
+		border-color: $contrast;
+		color: $base;
+	}
+}
