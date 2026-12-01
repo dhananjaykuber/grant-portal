@@ -81,6 +81,9 @@ final class Plugin {
 		// Block editor.
 		( new Editor\ProgramDetailsPanel( $assets ) )->register();
 
+		// Admin pages.
+		( new Admin\ReviewPage() )->register();
+
 		/**
 		 * Fires after Grant Portal has booted.
 		 *

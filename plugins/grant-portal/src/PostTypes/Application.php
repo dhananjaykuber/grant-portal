@@ -14,7 +14,7 @@ namespace GrantPortal\PostTypes;
  *
  * Private: it has no public URL and never appears in search or archives.
  * The post author is the applicant. Staff manage applications in wp-admin,
- * under the Programs menu.
+ * under their own Applications menu.
  */
 final class Application {
 
@@ -61,9 +61,15 @@ final class Application {
 			'rewrite'             => false,
 			'query_var'           => false,
 
-			// Visible in wp-admin, as a submenu of Programs.
+			/*
+			 * Visible in wp-admin as its own menu. Not a submenu of Programs:
+			 * reviewers cannot access Programs, and WordPress would then block
+			 * the Applications page for them too.
+			 */
 			'show_ui'             => true,
-			'show_in_menu'        => 'edit.php?post_type=' . Program::POST_TYPE,
+			'show_in_menu'        => true,
+			'menu_position'       => 21,
+			'menu_icon'           => 'dashicons-portfolio',
 
 			/*
 			 * No default /wp/v2/ REST route: it lets anyone read an application
@@ -74,6 +80,14 @@ final class Application {
 
 			// The proposal itself is stored in meta fields, not the post content.
 			'supports'            => array( 'title', 'author' ),
+
+			// Own permissions (edit_gp_applications, ...) instead of blog post ones. See Users\Roles.
+			'capability_type'     => array( 'gp_application', 'gp_applications' ),
+			'map_meta_cap'        => true,
+			'capabilities'        => array(
+				// Applications are created from the front-end form only, never in wp-admin.
+				'create_posts' => 'do_not_allow',
+			),
 		);
 	}
 

@@ -46,18 +46,22 @@ final class Program {
 	 */
 	private function get_args(): array {
 		return array(
-			'labels'        => $this->get_labels(),
-			'description'   => __( 'Grants and fellowships open for applications.', 'grant-portal' ),
-			'public'        => true,
-			'show_in_rest'  => true,
-			'menu_position' => 20,
-			'menu_icon'     => 'dashicons-awards',
-			'has_archive'   => 'programs',
-			'rewrite'       => array(
+			'labels'          => $this->get_labels(),
+			'description'     => __( 'Grants and fellowships open for applications.', 'grant-portal' ),
+			'public'          => true,
+			'show_in_rest'    => true,
+			'menu_position'   => 20,
+			'menu_icon'       => 'dashicons-awards',
+			'has_archive'     => 'programs',
+			'rewrite'         => array(
 				'slug'       => 'programs',
 				'with_front' => false,
 			),
-			'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions', 'custom-fields' ),
+			'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions', 'custom-fields' ),
+
+			// Own permissions (edit_gp_programs, ...) instead of blog post ones. See Users\Roles.
+			'capability_type' => array( 'gp_program', 'gp_programs' ),
+			'map_meta_cap'    => true,
 		);
 	}
 

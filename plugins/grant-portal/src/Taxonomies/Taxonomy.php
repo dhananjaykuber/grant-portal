@@ -82,6 +82,14 @@ abstract class Taxonomy {
 			'hierarchical'      => true,
 			'show_in_rest'      => true,
 			'show_admin_column' => true,
+
+			// Program managers manage terms; anyone who edits programs can assign them.
+			'capabilities'      => array(
+				'manage_terms' => 'edit_others_gp_programs',
+				'edit_terms'   => 'edit_others_gp_programs',
+				'delete_terms' => 'edit_others_gp_programs',
+				'assign_terms' => 'edit_gp_programs',
+			),
 		);
 
 		return array_merge( $defaults, $this->get_args() );
