@@ -106,6 +106,7 @@ final class Plugin {
 		( new Editor\ProgramDetailsPanel( $assets ) )->register();
 		( new Blocks\BlockStyles( $assets ) )->register();
 		( new Blocks\BlockTypes() )->register();
+		( new Blocks\LoginVisibility() )->register();
 		( new Bindings\ProgramDataSource() )->register();
 
 		// Accounts: who is staff, where logged-in users go, pages only guests may see,
