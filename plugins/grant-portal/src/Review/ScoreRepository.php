@@ -147,35 +147,6 @@ final class ScoreRepository {
 	}
 
 	/**
-	 * Average total and number of reviews, for every reviewed application.
-	 *
-	 * @return array<int, array{average: float, count: int}> Keyed by application ID.
-	 */
-	public function averages(): array {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table; always fresh.
-		$rows = (array) $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT application_id, AVG(total) AS average, COUNT(*) AS reviews FROM %i GROUP BY application_id',
-				Schema::reviews_table()
-			),
-			ARRAY_A
-		);
-
-		$averages = array();
-
-		foreach ( $rows as $row ) {
-			$averages[ (int) $row['application_id'] ] = array(
-				'average' => round( (float) $row['average'], 1 ),
-				'count'   => (int) $row['reviews'],
-			);
-		}
-
-		return $averages;
-	}
-
-	/**
 	 * Deletes all scores for an application (when it is deleted).
 	 *
 	 * @param int $application_id Application ID.

@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Core;
 
-use GrantPortal\Database\Migrations;
 use GrantPortal\Database\Schema;
 use GrantPortal\Users\Roles;
 
@@ -37,9 +36,8 @@ final class Activator {
 		// Create the Applicant, Reviewer and Program Manager roles.
 		( new Roles() )->add_roles();
 
-		// Create or update the reviews and notes tables, then bring existing data up to date.
+		// Create or update the plugin's own tables (reviews, notes, awards).
 		( new Schema() )->install();
-		( new Migrations() )->run();
 
 		// Rebuild permalinks so custom post type URLs work.
 		flush_rewrite_rules();
