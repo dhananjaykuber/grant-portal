@@ -40,6 +40,50 @@ final class ApplicationRepository {
 	}
 
 	/**
+	 * All of an applicant's applications, most recently changed first.
+	 *
+	 * @param int $user_id Applicant ID.
+	 * @return int[] Application IDs.
+	 */
+	public function for_applicant( int $user_id ): array {
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => Application::POST_TYPE,
+					'post_status'    => array_map( static fn( ApplicationStatus $status ): string => $status->value, ApplicationStatus::cases() ),
+					'author'         => $user_id,
+					'orderby'        => 'modified',
+					'order'          => 'DESC',
+					'fields'         => 'ids',
+					'posts_per_page' => 100,
+					'no_found_rows'  => true,
+				)
+			)
+		);
+	}
+
+	/**
+	 * The project title the applicant typed ('' until set).
+	 *
+	 * @param int $id Application ID.
+	 * @return string
+	 */
+	public function project_title( int $id ): string {
+		return (string) get_post_meta( $id, ApplicationMeta::key( 'title' ), true );
+	}
+
+	/**
+	 * When it was submitted, "Y-m-d H:i:s" in the site's timezone ('' if not yet).
+	 *
+	 * @param int $id Application ID.
+	 * @return string
+	 */
+	public function submitted_at( int $id ): string {
+		return (string) get_post_meta( $id, ApplicationMeta::SUBMITTED_AT, true );
+	}
+
+	/**
 	 * The applicant's application for a program, if they have one.
 	 *
 	 * @param int $user_id    Applicant ID.

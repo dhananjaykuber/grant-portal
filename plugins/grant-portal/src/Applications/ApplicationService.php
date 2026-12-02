@@ -191,6 +191,69 @@ final class ApplicationService {
 	}
 
 	/**
+	 * Summaries of all the applicant's applications, for their dashboard.
+	 *
+	 * @param int $user_id Applicant ID.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function list_for_applicant( int $user_id ): array {
+		return array_map(
+			fn( int $id ): array => $this->summary( $id ),
+			$this->repository->for_applicant( $user_id )
+		);
+	}
+
+	/**
+	 * What the dashboard shows about one application, and what the
+	 * applicant can do next (continue, make changes, or view).
+	 *
+	 * @param int $id Application ID.
+	 * @return array<string, mixed>
+	 */
+	private function summary( int $id ): array {
+		$status     = $this->repository->status( $id ) ?? ApplicationStatus::Draft;
+		$program_id = $this->repository->program_id( $id );
+		$deadline   = Deadline::from_meta( (string) get_post_meta( $program_id, ProgramMeta::DEADLINE, true ) );
+		$requested  = new Money( $this->repository->requested_amount( $id ) );
+		$submitted  = $this->repository->submitted_at( $id );
+		$editable   = $status->is_editable_by_applicant();
+		$open       = $this->is_open( $program_id );
+
+		$action = match ( true ) {
+			$editable && $open && ApplicationStatus::NeedsRevision === $status => __( 'Make changes', 'grant-portal' ),
+			$editable && $open                                                  => __( 'Continue', 'grant-portal' ),
+			default                                                             => __( 'View', 'grant-portal' ),
+		};
+
+		return array(
+			'id'           => $id,
+			'title'        => $this->repository->project_title( $id ),
+			'program'      => array(
+				'title' => get_the_title( $program_id ),
+				'url'   => (string) get_permalink( $program_id ),
+			),
+			'status'       => $status->value,
+			'status_label' => $status->label(),
+			'requested'    => $requested->is_zero() ? '' : $requested->format(),
+			'updated'      => (string) get_the_modified_date( (string) get_option( 'date_format' ), $id ),
+			'submitted'    => '' === $submitted ? '' : (string) wp_date( (string) get_option( 'date_format' ), (int) strtotime( get_gmt_from_date( $submitted ) . ' UTC' ) ),
+			'deadline'     => null === $deadline ? null : array(
+				'label' => $deadline->label(),
+				'state' => $deadline->state()->value,
+				'date'  => $deadline->format_date(),
+			),
+			// Draft that missed the deadline: say so, rather than offering "Continue".
+			'missed'       => $editable && ! $open,
+			'action'       => array(
+				'label'   => $action,
+				'url'     => ApplyPage::url_for( $program_id ),
+				// Continue / Make changes is the main thing to do; View is not.
+				'primary' => $editable && $open,
+			),
+		);
+	}
+
+	/**
 	 * Everything the form needs about an application.
 	 *
 	 * @param int $id Application ID.
