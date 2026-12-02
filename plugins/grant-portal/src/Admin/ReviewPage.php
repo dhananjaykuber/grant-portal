@@ -66,6 +66,29 @@ final class ReviewPage {
 	}
 
 	/**
+	 * The workspace's address, with optional queue settings
+	 * (the same keys the workspace keeps in the address: program, status, …).
+	 *
+	 *     ReviewPage::url( array( 'program' => 38 ) )
+	 *     → …/wp-admin/edit.php?post_type=gp_application&page=gp-review&program=38
+	 *
+	 * @param array<string, int|string> $args Queue settings.
+	 * @return string
+	 */
+	public static function url( array $args = array() ): string {
+		return add_query_arg(
+			array_merge(
+				array(
+					'post_type' => Application::POST_TYPE,
+					'page'      => self::SLUG,
+				),
+				$args
+			),
+			admin_url( 'edit.php' )
+		);
+	}
+
+	/**
 	 * Hooks the page into the admin menu.
 	 *
 	 * @return void

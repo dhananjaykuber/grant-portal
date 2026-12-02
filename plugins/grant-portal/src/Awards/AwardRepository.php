@@ -100,6 +100,48 @@ final class AwardRepository {
 	}
 
 	/**
+	 * Total awarded and number of awards for several programs, in one query
+	 * (for the Programs list).
+	 *
+	 * @param int[] $program_ids Program IDs.
+	 * @return array<int, array{awarded: int, count: int}> Keyed by program ID; missing = nothing awarded.
+	 */
+	public function totals_by_program( array $program_ids ): array {
+		global $wpdb;
+
+		$program_ids = array_values( array_filter( array_map( 'intval', $program_ids ) ) );
+
+		if ( ! $program_ids ) {
+			return array();
+		}
+
+		$placeholders = implode( ',', array_fill( 0, count( $program_ids ), '%d' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table; must be exact.
+		$rows = (array) $wpdb->get_results(
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- One %d per ID, passed with "...".
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is only "%d,%d,…".
+				"SELECT program_id, SUM(amount) AS awarded, COUNT(*) AS awards FROM %i WHERE program_id IN ($placeholders) GROUP BY program_id",
+				Schema::awards_table(),
+				...$program_ids
+			),
+			ARRAY_A
+		);
+
+		$totals = array();
+
+		foreach ( $rows as $row ) {
+			$totals[ (int) $row['program_id'] ] = array(
+				'awarded' => (int) $row['awarded'],
+				'count'   => (int) $row['awards'],
+			);
+		}
+
+		return $totals;
+	}
+
+	/**
 	 * Deletes an application's award (when the application is deleted),
 	 * which returns the money to the program's budget.
 	 *

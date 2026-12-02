@@ -143,6 +143,11 @@ final class Plugin {
 		// Admin pages.
 		( new Admin\ReviewPage( $assets ) )->register();
 
+		// Budget used and applications received, per program: Programs list and editor panel.
+		$program_summaries = new Awards\ProgramSummaries( new Awards\AwardRepository(), $application_repository );
+		( new Admin\ProgramColumns( $program_summaries ) )->register();
+		( new Rest\ProgramSummaryField( $program_summaries ) )->register();
+
 		/**
 		 * Fires after Grant Portal has booted.
 		 *

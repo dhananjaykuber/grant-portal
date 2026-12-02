@@ -78,6 +78,55 @@ final class ApplicationRepository {
 	}
 
 	/**
+	 * How many applications each program has, by status (drafts left out),
+	 * in one query (for the Programs list).
+	 *
+	 * @param int[] $program_ids Program IDs.
+	 * @return array<int, array<string, int>> Status => count, keyed by program ID.
+	 */
+	public function counts_by_program( array $program_ids ): array {
+		global $wpdb;
+
+		$program_ids = array_values( array_filter( array_map( 'intval', $program_ids ) ) );
+
+		if ( ! $program_ids ) {
+			return array();
+		}
+
+		$statuses = self::reviewable_statuses();
+		$ids_in   = implode( ',', array_fill( 0, count( $program_ids ), '%d' ) );
+		$st_in    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+
+		// One placeholder per value, passed with "..."; $ids_in / $st_in are only "%d,…" / "%s,…".
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- A grouped count WP_Query cannot do; one query per screen.
+		$rows = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT CAST(pm.meta_value AS UNSIGNED) AS program_id, p.post_status, COUNT(*) AS total
+				FROM %i p
+				INNER JOIN %i pm ON pm.post_id = p.ID AND pm.meta_key = %s
+				WHERE p.post_type = %s AND p.post_status IN ($st_in) AND CAST(pm.meta_value AS UNSIGNED) IN ($ids_in)
+				GROUP BY program_id, p.post_status",
+				$wpdb->posts,
+				$wpdb->postmeta,
+				ApplicationMeta::PROGRAM_ID,
+				Application::POST_TYPE,
+				...$statuses,
+				...$program_ids
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+
+		$counts = array();
+
+		foreach ( $rows as $row ) {
+			$counts[ (int) $row['program_id'] ][ (string) $row['post_status'] ] = (int) $row['total'];
+		}
+
+		return $counts;
+	}
+
+	/**
 	 * One page of reviewable applications. Searching, filtering, sorting and
 	 * counting all happen in the database, so this stays fast with any number
 	 * of applications. Meta for the returned page is loaded in one go.
