@@ -9,12 +9,12 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Core;
 
+use GrantPortal\Database\Schema;
 use GrantPortal\Users\Roles;
 
 /**
- * One-time setup when an admin clicks "Activate".
- *
- * Later this will also create database tables.
+ * One-time setup when an admin clicks "Activate" (and again, through the
+ * Upgrader, whenever the plugin version changes).
  */
 final class Activator {
 
@@ -35,6 +35,9 @@ final class Activator {
 
 		// Create the Applicant, Reviewer and Program Manager roles.
 		( new Roles() )->add_roles();
+
+		// Create or update the reviews and notes tables.
+		( new Schema() )->install();
 
 		// Rebuild permalinks so custom post type URLs work.
 		flush_rewrite_rules();
