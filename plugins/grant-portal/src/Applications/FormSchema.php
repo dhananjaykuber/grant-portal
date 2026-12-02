@@ -23,7 +23,7 @@ use GrantPortal\Domain\BudgetLine;
  *
  * Field settings:
  *   label       Shown above the field.
- *   type        text, textarea, select, number, url, tel, date, budget, checkbox.
+ *   type        text, textarea, select, number, url, tel, date, budget, checkbox, file.
  *   required    Must be filled in before submitting.
  *   max_length  Most characters allowed (text types).
  *   min, max    Allowed range (number).
@@ -31,6 +31,8 @@ use GrantPortal\Domain\BudgetLine;
  *   help        Hint shown under the field.
  *   width       "half" to sit next to another half field on wide screens
  *               (both stack on phones). Default: full width.
+ *   accept      Allowed file extensions (file).
+ *   max_size    Largest file allowed, in bytes (file).
  */
 final class FormSchema {
 
@@ -167,8 +169,28 @@ final class FormSchema {
 			),
 			'documents'    => array(
 				'label'  => __( 'Documents', 'grant-portal' ),
-				// Added with secure document uploads.
-				'fields' => array(),
+				'fields' => array(
+					'registration_certificate' => $this->document_field(
+						__( 'Registration certificate', 'grant-portal' ),
+						__( 'Trust deed, society registration or Section 8 certificate.', 'grant-portal' ),
+						true
+					),
+					'tax_certificate'          => $this->document_field(
+						__( '12A / 80G certificate', 'grant-portal' ),
+						__( 'Your income tax exemption registration.', 'grant-portal' ),
+						true
+					),
+					'budget_document'          => $this->document_field(
+						__( 'Detailed budget', 'grant-portal' ),
+						__( 'A spreadsheet or document with more detail than the budget lines.', 'grant-portal' ),
+						false
+					),
+					'annual_report'            => $this->document_field(
+						__( 'Latest annual report', 'grant-portal' ),
+						'',
+						false
+					),
+				),
 			),
 			'review'       => array(
 				'label'  => __( 'Review and submit', 'grant-portal' ),
@@ -198,6 +220,25 @@ final class FormSchema {
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * Settings for a document upload field: PDF, JPG or PNG, up to 5 MB.
+	 *
+	 * @param string $label    Label.
+	 * @param string $help     Hint under the field.
+	 * @param bool   $required Whether it must be uploaded before submitting.
+	 * @return array<string, mixed>
+	 */
+	private function document_field( string $label, string $help, bool $required ): array {
+		return array(
+			'label'    => $label,
+			'type'     => 'file',
+			'required' => $required,
+			'help'     => $help,
+			'accept'   => array( 'pdf', 'jpg', 'jpeg', 'png' ),
+			'max_size' => 5 * MB_IN_BYTES,
+		);
 	}
 
 	/**

@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Applications;
 
+use GrantPortal\Documents\DocumentUrls;
+use GrantPortal\Documents\StoredDocument;
 use GrantPortal\Domain\ApplicationStatus;
 use GrantPortal\Domain\Budget;
 use GrantPortal\Domain\Deadline;
@@ -221,8 +223,26 @@ final class ApplicationService {
 				'amount'    => $requested->amount(),
 				'formatted' => $requested->format(),
 			),
-			'values'           => $this->repository->get_values( $id ),
+			'values'           => $this->public_values( $id ),
 		);
+	}
+
+	/**
+	 * Stored values for the browser: documents become their safe details
+	 * and a download link (never the stored file name), or null.
+	 *
+	 * @param int $id Application ID.
+	 * @return array<string, mixed>
+	 */
+	private function public_values( int $id ): array {
+		$values = $this->repository->get_values( $id );
+
+		foreach ( $this->repository->document_fields() as $field ) {
+			$document         = StoredDocument::from_array( $values[ $field ] ?? null );
+			$values[ $field ] = $document?->to_public( DocumentUrls::download( $id, $field ) );
+		}
+
+		return $values;
 	}
 
 	/**
@@ -233,7 +253,7 @@ final class ApplicationService {
 	 * @param int $application_id Application ID.
 	 * @return WP_Error|null
 	 */
-	private function check_owner( int $user_id, int $application_id ): ?WP_Error {
+	public function check_owner( int $user_id, int $application_id ): ?WP_Error {
 		if ( ! $this->repository->exists( $application_id ) || $this->repository->applicant_id( $application_id ) !== $user_id ) {
 			return $this->error( 'grant_portal_not_found', __( 'Application not found.', 'grant-portal' ), 404 );
 		}
@@ -247,7 +267,7 @@ final class ApplicationService {
 	 * @param int $application_id Application ID.
 	 * @return WP_Error|null
 	 */
-	private function check_editable( int $application_id ): ?WP_Error {
+	public function check_editable( int $application_id ): ?WP_Error {
 		$status = $this->repository->status( $application_id );
 
 		if ( null === $status || ! $status->is_editable_by_applicant() ) {

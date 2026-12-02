@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace GrantPortal\Applications;
 
 use DateTimeImmutable;
+use GrantPortal\Documents\StoredDocument;
 use GrantPortal\Domain\Budget;
 use GrantPortal\Domain\Money;
 
@@ -63,7 +64,8 @@ final class ApplicationValidator {
 	}
 
 	/**
-	 * Cleans submitted values. Unknown fields are dropped.
+	 * Cleans submitted values. Unknown fields are dropped, and so are
+	 * documents: they can only be changed through the upload endpoint.
 	 *
 	 * @param array<string, mixed> $input Submitted values, keyed by field name.
 	 * @return array<string, mixed> Clean values, keyed by field name.
@@ -73,7 +75,7 @@ final class ApplicationValidator {
 		$clean  = array();
 
 		foreach ( $input as $name => $value ) {
-			if ( isset( $fields[ $name ] ) ) {
+			if ( isset( $fields[ $name ] ) && 'file' !== $fields[ $name ]['type'] ) {
 				$clean[ $name ] = $this->clean_value( (string) $fields[ $name ]['type'], $value );
 			}
 		}
@@ -185,6 +187,7 @@ final class ApplicationValidator {
 			'number'   => 0 === $value,
 			'checkbox' => true !== $value,
 			'budget'   => ! is_array( $value ) || array() === $value,
+			'file'     => ! StoredDocument::from_array( $value ) instanceof StoredDocument,
 			default    => '' === $value,
 		};
 	}
@@ -200,6 +203,7 @@ final class ApplicationValidator {
 			'select'   => __( 'Please choose one of the options.', 'grant-portal' ),
 			'checkbox' => __( 'Please tick this box to confirm.', 'grant-portal' ),
 			'budget'   => __( 'Please add at least one budget line.', 'grant-portal' ),
+			'file'     => __( 'Please upload this document.', 'grant-portal' ),
 			default    => __( 'This field is required.', 'grant-portal' ),
 		};
 	}

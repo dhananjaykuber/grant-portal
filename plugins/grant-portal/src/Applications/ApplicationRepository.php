@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Applications;
 
+use GrantPortal\Documents\StoredDocument;
 use GrantPortal\Domain\ApplicationStatus;
 use GrantPortal\Meta\ApplicationMeta;
 use GrantPortal\PostTypes\Application;
@@ -147,6 +148,7 @@ final class ApplicationRepository {
 				'number'   => (int) $value,
 				'checkbox' => (bool) $value,
 				'budget'   => is_array( $value ) ? $value : array(),
+				'file'     => is_array( $value ) ? $value : array(),
 				default    => (string) $value,
 			};
 		}
@@ -175,6 +177,49 @@ final class ApplicationRepository {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Names of the document fields, e.g. "tax_certificate".
+	 *
+	 * @return string[]
+	 */
+	public function document_fields(): array {
+		return array_keys( array_filter( $this->schema->fields(), static fn( array $field ): bool => 'file' === $field['type'] ) );
+	}
+
+	/**
+	 * The document uploaded for a field, if any.
+	 *
+	 * @param int    $id    Application ID.
+	 * @param string $field Document field name.
+	 * @return StoredDocument|null
+	 */
+	public function get_document( int $id, string $field ): ?StoredDocument {
+		return StoredDocument::from_array( get_post_meta( $id, ApplicationMeta::key( $field ), true ) );
+	}
+
+	/**
+	 * Saves a document's details for a field.
+	 *
+	 * @param int            $id       Application ID.
+	 * @param string         $field    Document field name.
+	 * @param StoredDocument $document The document.
+	 * @return void
+	 */
+	public function save_document( int $id, string $field, StoredDocument $document ): void {
+		update_post_meta( $id, ApplicationMeta::key( $field ), $document->to_array() );
+	}
+
+	/**
+	 * Removes a document's details from a field.
+	 *
+	 * @param int    $id    Application ID.
+	 * @param string $field Document field name.
+	 * @return void
+	 */
+	public function delete_document( int $id, string $field ): void {
+		delete_post_meta( $id, ApplicationMeta::key( $field ) );
 	}
 
 	/**

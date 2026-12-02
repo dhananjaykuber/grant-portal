@@ -145,6 +145,7 @@ final class ApplicationMeta {
 			'number'   => 'integer',
 			'checkbox' => 'boolean',
 			'budget'   => 'array',
+			'file'     => 'object',
 			default    => 'string',
 		};
 	}
