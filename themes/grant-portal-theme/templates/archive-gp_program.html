@@ -15,7 +15,9 @@
 	</div>
 	<!-- /wp:group -->
 
-	<!-- wp:query {"queryId":1,"query":{"inherit":true},"align":"wide","layout":{"type":"default"}} -->
+	<!-- wp:grant-portal/program-filters {"align":"wide"} /-->
+
+	<!-- wp:query {"queryId":1,"query":{"inherit":true},"enhancedPagination":true,"align":"wide","layout":{"type":"default"}} -->
 	<div class="wp-block-query alignwide">
 
 		<!-- wp:post-template {"layout":{"type":"grid","columnCount":3,"minimumColumnWidth":"280px"},"style":{"spacing":{"blockGap":"24px"}}} -->
@@ -48,7 +50,7 @@
 
 		<!-- wp:query-no-results -->
 			<!-- wp:paragraph {"textColor":"muted"} -->
-			<p class="has-muted-color has-text-color">No programs are open right now. Please check back soon.</p>
+			<p class="has-muted-color has-text-color">No programs match. Try other words or filters, or include closed programs.</p>
 			<!-- /wp:paragraph -->
 		<!-- /wp:query-no-results -->
 

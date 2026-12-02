@@ -18,11 +18,23 @@ use WP_Query;
 /**
  * Decides which programs public listings show, and in what order.
  *
- * On /programs/ and the focus area / program type pages:
- * - only open programs (deadline still in the future),
- * - soonest deadline first, so urgent programs are at the top.
+ * On /programs/ and the focus area / program type pages, using the
+ * visitor's filters (ProgramFilters, from the address):
+ * - only open programs (deadline still in the future), unless
+ *   "Include closed programs" is ticked;
+ * - search words, focus area and program type narrow it down;
+ * - sorted by soonest deadline (default), largest award, or newest.
+ *   With closed programs included, open ones come first (soonest
+ *   deadline first), then closed ones (most recently closed first).
  */
 final class ProgramQuery {
+
+	/**
+	 * Query var marking a listing that sorts open programs before closed ones.
+	 *
+	 * @var string
+	 */
+	private const OPEN_FIRST = 'gp_open_first';
 
 	/**
 	 * Hooks into WordPress's main query.
@@ -30,45 +42,151 @@ final class ProgramQuery {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'pre_get_posts', array( $this, 'show_open_programs' ) );
+		add_action( 'pre_get_posts', array( $this, 'filter_listing' ) );
+		add_filter( 'posts_orderby', array( $this, 'open_first' ), 10, 2 );
 	}
 
 	/**
-	 * Limits public program listings to open programs, soonest deadline first.
+	 * Applies the visitor's filters to the program listing.
 	 *
-	 * @param WP_Query $query The query WordPress is about to run.
+	 * @param WP_Query $query The query being prepared.
 	 * @return void
 	 */
-	public function show_open_programs( WP_Query $query ): void {
+	public function filter_listing( WP_Query $query ): void {
 		if ( ! $this->is_program_listing( $query ) ) {
 			return;
 		}
 
-		$query->set(
-			'meta_query',
-			array(
-				// Named clause, so "orderby" below can sort by it.
-				'deadline' => array(
+		$filters = ProgramFilters::from_request();
+		$now     = current_time( 'mysql' );
+
+		// Deadline: in the future, or any (closed included). Named, so it can be sorted by.
+		$meta_query = array(
+			'deadline' => $filters->include_closed
+				? array(
+					'key'     => ProgramMeta::DEADLINE,
+					'compare' => 'EXISTS',
+				)
+				: array(
 					'key'     => ProgramMeta::DEADLINE,
 					// Stored as "Y-m-d H:i:s" in the site's timezone, like current_time().
-					'value'   => current_time( 'mysql' ),
+					'value'   => $now,
 					'compare' => '>',
 					'type'    => 'DATETIME',
 				),
-			)
 		);
 
-		$query->set(
-			'orderby',
-			array(
-				'deadline' => 'ASC',
-				'title'    => 'ASC',
-			)
+		if ( 'award' === $filters->sort ) {
+			// EXISTS / NOT EXISTS pair: programs without a largest award still show.
+			$meta_query['award'] = array(
+				'relation'  => 'OR',
+				'max_award' => array(
+					'key'     => ProgramMeta::MAX_AWARD,
+					'compare' => 'EXISTS',
+					'type'    => 'NUMERIC',
+				),
+				array(
+					'key'     => ProgramMeta::MAX_AWARD,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+		}
+
+		$query->set( 'meta_query', $meta_query ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One small listing page.
+
+		if ( '' !== $filters->search ) {
+			$query->set( 's', $filters->search );
+		}
+
+		$tax_query = array();
+
+		if ( '' !== $filters->focus ) {
+			$tax_query[] = array(
+				'taxonomy' => FocusArea::TAXONOMY,
+				'field'    => 'slug',
+				'terms'    => $filters->focus,
+			);
+		}
+
+		if ( '' !== $filters->type ) {
+			$tax_query[] = array(
+				'taxonomy' => ProgramType::TAXONOMY,
+				'field'    => 'slug',
+				'terms'    => $filters->type,
+			);
+		}
+
+		if ( $tax_query ) {
+			$query->set( 'tax_query', array_merge( (array) $query->get( 'tax_query' ), $tax_query ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Visitor's filter.
+		}
+
+		switch ( $filters->sort ) {
+			case 'award':
+				$query->set(
+					'orderby',
+					array(
+						'max_award' => 'DESC',
+						'title'     => 'ASC',
+					)
+				);
+				break;
+
+			case 'newest':
+				$query->set( 'orderby', array( 'date' => 'DESC' ) );
+				break;
+
+			default:
+				$query->set(
+					'orderby',
+					array(
+						'deadline' => 'ASC',
+						'title'    => 'ASC',
+					)
+				);
+
+				if ( $filters->include_closed ) {
+					$query->set( self::OPEN_FIRST, $now );
+				}
+		}
+	}
+
+	/**
+	 * With closed programs included and sorted by deadline: open programs
+	 * first (soonest deadline first), then closed ones (most recently
+	 * closed first). WP_Query cannot sort like this, so it is done in SQL.
+	 *
+	 * @param string   $orderby ORDER BY clause.
+	 * @param WP_Query $query   The query.
+	 * @return string
+	 */
+	public function open_first( string $orderby, WP_Query $query ): string {
+		$now = (string) $query->get( self::OPEN_FIRST );
+
+		if ( '' === $now ) {
+			return $orderby;
+		}
+
+		$alias = $query->meta_query->get_clauses()['deadline']['alias'] ?? '';
+
+		if ( '' === $alias ) {
+			return $orderby;
+		}
+
+		global $wpdb;
+
+		$value = "CAST({$alias}.meta_value AS DATETIME)";
+
+		// 0 = open, 1 = closed; then open by soonest deadline; then closed by most recent.
+		return $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $value is built from WordPress's own table alias.
+			"({$value} <= %s) ASC, CASE WHEN {$value} > %s THEN {$value} END ASC, {$value} DESC, {$wpdb->posts}.post_title ASC",
+			$now,
+			$now
 		);
 	}
 
 	/**
-	 * Whether this is the main query of a public program listing page.
+	 * Whether this is the main query of a public program listing.
 	 *
 	 * @param WP_Query $query The query.
 	 * @return bool

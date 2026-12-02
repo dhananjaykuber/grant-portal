@@ -7,13 +7,24 @@
 	"category": "widgets",
 	"icon": "clock",
 	"description": "Shows when a program closes, e.g. \"Closes in 12 days\". Highlighted when closing soon, grey once closed.",
-	"keywords": [ "deadline", "closing", "grant", "fellowship" ],
+	"keywords": [
+		"deadline",
+		"closing",
+		"grant",
+		"fellowship"
+	],
 	"textdomain": "grant-portal",
-	"usesContext": [ "postId", "postType" ],
+	"usesContext": [
+		"postId",
+		"postType"
+	],
 	"supports": {
 		"html": false,
 		"spacing": {
 			"margin": true
+		},
+		"interactivity": {
+			"clientNavigation": true
 		}
 	},
 	"editorScript": "file:./index.js",

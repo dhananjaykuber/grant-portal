@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/program-filters",
+	"version": "0.1.0",
+	"title": "Program Filters",
+	"category": "widgets",
+	"icon": "filter",
+	"description": "Search and filter the program listing: keywords, focus area, type, sort, and closed programs. Place it above the programs Query Loop (with enhanced pagination on) on the programs archive.",
+	"keywords": [ "search", "filter", "programs", "grants" ],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": {
+			"margin": true
+		},
+		"interactivity": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./index.css",
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}
