@@ -107,7 +107,7 @@ final class Plugin {
 		$redirects  = new Users\Redirects( $user_types );
 		( new Users\GuestOnlyPages( $redirects, array( 'grant-portal/registration-form', 'grant-portal/login-form' ) ) )->register();
 		( new Users\AdminAccess( $user_types, $redirects ) )->register();
-		( new Users\AccountLinks() )->register();
+		( new Users\AccountLinks( $user_types, $redirects ) )->register();
 
 		// REST API.
 		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects ) )->register();
