@@ -142,6 +142,47 @@ final class AwardRepository {
 	}
 
 	/**
+	 * Awards for several applications, in one query (for exports).
+	 *
+	 * @param int[] $application_ids Application IDs.
+	 * @return array<int, array{amount: int, created_at: string}> Keyed by application ID; missing = not awarded.
+	 */
+	public function for_applications( array $application_ids ): array {
+		global $wpdb;
+
+		$application_ids = array_values( array_filter( array_map( 'intval', $application_ids ) ) );
+
+		if ( ! $application_ids ) {
+			return array();
+		}
+
+		$placeholders = implode( ',', array_fill( 0, count( $application_ids ), '%d' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table; must be exact.
+		$rows = (array) $wpdb->get_results(
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- One %d per ID, passed with "...".
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is only "%d,%d,…".
+				"SELECT application_id, amount, created_at FROM %i WHERE application_id IN ($placeholders)",
+				Schema::awards_table(),
+				...$application_ids
+			),
+			ARRAY_A
+		);
+
+		$awards = array();
+
+		foreach ( $rows as $row ) {
+			$awards[ (int) $row['application_id'] ] = array(
+				'amount'     => (int) $row['amount'],
+				'created_at' => (string) $row['created_at'],
+			);
+		}
+
+		return $awards;
+	}
+
+	/**
 	 * Deletes an application's award (when the application is deleted),
 	 * which returns the money to the program's budget.
 	 *

@@ -21,6 +21,7 @@ if ( container ) {
 			config={ {
 				restPath: container.dataset.restPath,
 				canDecide: container.dataset.canDecide === '1',
+				exportUrl: container.dataset.exportUrl || '',
 			} }
 		/>
 	);

@@ -145,6 +145,7 @@ final class ReviewPage {
 				id="gp-review-workspace"
 				data-rest-path="<?php echo esc_attr( RegistrationEndpoint::NAMESPACE . ReviewEndpoint::ROUTE ); ?>"
 				data-can-decide="<?php echo current_user_can( Roles::CAP_AWARD ) ? '1' : '0'; ?>"
+				data-export-url="<?php echo current_user_can( Roles::CAP_AWARD ) ? esc_url( ExportDownload::url() ) : ''; ?>"
 			>
 				<p><?php esc_html_e( 'Loading the review workspace…', 'grant-portal' ); ?></p>
 			</div>

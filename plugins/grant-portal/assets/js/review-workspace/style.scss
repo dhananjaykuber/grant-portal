@@ -7,6 +7,11 @@
 }
 
 .gp-review__header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: flex-start;
+	justify-content: space-between;
 	margin-bottom: 16px;
 
 	h1 {

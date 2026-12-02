@@ -8,11 +8,11 @@
  * screen stays fast with any number of applications.
  */
 import apiFetch from '@wordpress/api-fetch';
-import { Notice } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 import { DataViews } from '@wordpress/dataviews';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Icon, seen } from '@wordpress/icons';
+import { download, Icon, seen } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 
 import { SORTABLE } from './address';
@@ -61,6 +61,25 @@ function queryFromView( view ) {
 			: 'submitted',
 		order: view.sort?.direction || 'desc',
 	};
+}
+
+/**
+ * The CSV download address for the current filters (all pages, not just
+ * the visible one). Admin\ExportDownload reads the same names as the
+ * queue's own address: search, program, status, orderby, order.
+ *
+ * @param {string} base  Download address (with its security nonce).
+ * @param {Object} query Current API query (queryFromView).
+ * @return {string} Address.
+ */
+function exportUrl( base, query ) {
+	return addQueryArgs( base, {
+		search: query.search,
+		program: query.program.join( ',' ) || undefined,
+		status: query.status.join( ',' ) || undefined,
+		orderby: query.orderby,
+		order: query.order,
+	} );
 }
 
 /**
@@ -275,18 +294,41 @@ export default function Queue( { config, view, onChangeView, onOpen } ) {
 	return (
 		<div className="gp-review">
 			<header className="gp-review__header">
-				<h1>{ __( 'Review applications', 'grant-portal' ) }</h1>
-				<p className="gp-review__summary">
-					{ sprintf(
-						/* translators: 1: Number of applications, 2: Number waiting for review. */
-						__(
-							'%1$d applications · %2$d waiting for review',
-							'grant-portal'
-						),
-						allApplications,
-						result.counts.gp_submitted || 0
-					) }
-				</p>
+				<div>
+					<h1>{ __( 'Review applications', 'grant-portal' ) }</h1>
+					<p className="gp-review__summary">
+						{ sprintf(
+							/* translators: 1: Number of applications, 2: Number waiting for review. */
+							__(
+								'%1$d applications · %2$d waiting for review',
+								'grant-portal'
+							),
+							allApplications,
+							result.counts.gp_submitted || 0
+						) }
+					</p>
+				</div>
+
+				{ config.exportUrl && (
+					<Button
+						variant="secondary"
+						icon={ download }
+						href={ exportUrl( config.exportUrl, query ) }
+						disabled={ result.total === 0 }
+						__next40pxDefaultSize
+					>
+						{ sprintf(
+							/* translators: %d: Number of applications in the file. */
+							_n(
+								'Export %d application (CSV)',
+								'Export %d applications (CSV)',
+								result.total,
+								'grant-portal'
+							),
+							result.total
+						) }
+					</Button>
+				) }
 			</header>
 
 			{ error && (

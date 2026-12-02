@@ -143,6 +143,9 @@ final class Plugin {
 		// Admin pages.
 		( new Admin\ReviewPage( $assets ) )->register();
 
+		// CSV export of the review queue (managers and admins).
+		( new Admin\ExportDownload( new Review\ApplicationExport( $application_repository, new Awards\AwardRepository(), $form_schema ) ) )->register();
+
 		// Budget used and applications received, per program: Programs list and editor panel.
 		$program_summaries = new Awards\ProgramSummaries( new Awards\AwardRepository(), $application_repository );
 		( new Admin\ProgramColumns( $program_summaries ) )->register();
