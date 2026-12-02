@@ -60,6 +60,21 @@ final class ApplicationMeta {
 	public const FEEDBACK = '_gp_feedback';
 
 	/**
+	 * Average of all reviewers' totals (out of 100). Kept up to date by
+	 * Review\ReviewService, so the queue can sort by score in the database.
+	 *
+	 * @var string
+	 */
+	public const AVERAGE_SCORE = '_gp_average_score';
+
+	/**
+	 * Number of reviews, kept with AVERAGE_SCORE.
+	 *
+	 * @var string
+	 */
+	public const REVIEW_COUNT = '_gp_review_count';
+
+	/**
 	 * Form fields.
 	 *
 	 * @var FormSchema
@@ -104,6 +119,8 @@ final class ApplicationMeta {
 		$this->register_key( self::REQUESTED_AMOUNT, 'integer', __( 'Total amount requested, in rupees.', 'grant-portal' ) );
 		$this->register_key( self::SUBMITTED_AT, 'string', __( 'When the application was submitted.', 'grant-portal' ) );
 		$this->register_key( self::FEEDBACK, 'string', __( 'Message from staff to the applicant.', 'grant-portal' ) );
+		$this->register_key( self::AVERAGE_SCORE, 'number', __( 'Average review score, out of 100.', 'grant-portal' ) );
+		$this->register_key( self::REVIEW_COUNT, 'integer', __( 'Number of reviews.', 'grant-portal' ) );
 
 		foreach ( $this->schema->fields() as $name => $field ) {
 			$this->register_key( self::key( $name ), $this->meta_type( (string) $field['type'] ), (string) $field['label'] );

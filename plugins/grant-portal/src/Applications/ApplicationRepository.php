@@ -64,30 +64,156 @@ final class ApplicationRepository {
 	}
 
 	/**
-	 * Every application staff can review (everything except drafts),
-	 * most recently changed first.
+	 * Statuses staff can review: everything except Draft.
 	 *
-	 * @return int[] Application IDs.
+	 * @return string[]
 	 */
-	public function reviewable(): array {
+	public static function reviewable_statuses(): array {
 		$statuses = array_filter(
 			ApplicationStatus::cases(),
 			static fn( ApplicationStatus $status ): bool => ApplicationStatus::Draft !== $status
 		);
 
-		return array_map(
-			'intval',
-			get_posts(
+		return array_values( array_map( static fn( ApplicationStatus $status ): string => $status->value, $statuses ) );
+	}
+
+	/**
+	 * One page of reviewable applications. Searching, filtering, sorting and
+	 * counting all happen in the database, so this stays fast with any number
+	 * of applications. Meta for the returned page is loaded in one go.
+	 *
+	 * @param array{page: int, per_page: int, search: string, programs: int[], statuses: string[], orderby: string, order: string} $query What to find.
+	 * @return array{ids: int[], total: int, pages: int}
+	 */
+	public function search_reviewable( array $query ): array {
+		$statuses = array_values( array_intersect( $query['statuses'], self::reviewable_statuses() ) );
+		$args     = array(
+			'post_type'      => Application::POST_TYPE,
+			'post_status'    => $statuses ? $statuses : self::reviewable_statuses(),
+			'posts_per_page' => $query['per_page'],
+			'paged'          => $query['page'],
+			'order'          => 'asc' === $query['order'] ? 'ASC' : 'DESC',
+		);
+
+		if ( '' !== $query['search'] ) {
+			$args['s'] = $query['search'];
+		}
+
+		$meta_query = array();
+
+		if ( $query['programs'] ) {
+			$meta_query['program'] = array(
+				'key'     => ApplicationMeta::PROGRAM_ID,
+				'value'   => $query['programs'],
+				'compare' => 'IN',
+				'type'    => 'NUMERIC',
+			);
+		}
+
+		// Sorting by a meta value: an EXISTS / NOT EXISTS pair keeps
+		// applications that do not have the value yet (e.g. not scored).
+		$sort_keys = array(
+			'submitted' => array( ApplicationMeta::SUBMITTED_AT, 'DATETIME' ),
+			'requested' => array( ApplicationMeta::REQUESTED_AMOUNT, 'NUMERIC' ),
+			'score'     => array( ApplicationMeta::AVERAGE_SCORE, 'DECIMAL(5,2)' ),
+		);
+
+		if ( isset( $sort_keys[ $query['orderby'] ] ) ) {
+			[ $key, $type ]       = $sort_keys[ $query['orderby'] ];
+			$meta_query['sorted'] = array(
+				'relation'   => 'OR',
+				'sort_value' => array(
+					'key'     => $key,
+					'compare' => 'EXISTS',
+					'type'    => $type,
+				),
 				array(
-					'post_type'      => Application::POST_TYPE,
-					'post_status'    => array_values( array_map( static fn( ApplicationStatus $status ): string => $status->value, $statuses ) ),
-					'orderby'        => 'modified',
-					'order'          => 'DESC',
-					'fields'         => 'ids',
-					'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Staff queue: loaded once, then paged in the browser.
-					'no_found_rows'  => true,
+					'key'     => $key,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+			$args['orderby']      = array(
+				'sort_value' => $args['order'],
+				'ID'         => $args['order'],
+			);
+		} else {
+			$args['orderby'] = 'title' === $query['orderby'] ? 'title' : 'modified';
+		}
+
+		if ( $meta_query ) {
+			$args['meta_query'] = array( 'relation' => 'AND' ) + $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Indexed meta keys, one page at a time.
+		}
+
+		$found = new \WP_Query( $args );
+
+		// A page past the end returns no rows, and WordPress then reports 0 found.
+		// Count again from page 1 so the screen can move to the real last page.
+		if ( ! $found->posts && $args['paged'] > 1 ) {
+			$found = new \WP_Query(
+				array_merge(
+					$args,
+					array(
+						'paged'  => 1,
+						'fields' => 'ids',
+					)
 				)
-			)
+			);
+
+			return array(
+				'ids'   => array(),
+				'total' => (int) $found->found_posts,
+				'pages' => (int) $found->max_num_pages,
+			);
+		}
+
+		return array(
+			'ids'   => array_map( static fn( \WP_Post $post ): int => $post->ID, $found->posts ),
+			'total' => (int) $found->found_posts,
+			'pages' => (int) $found->max_num_pages,
+		);
+	}
+
+	/**
+	 * How many applications are in each reviewable status (one cheap query).
+	 *
+	 * @return array<string, int> Keyed by status value.
+	 */
+	public function count_by_status(): array {
+		$counts = (array) wp_count_posts( Application::POST_TYPE );
+		$result = array();
+
+		foreach ( self::reviewable_statuses() as $status ) {
+			$result[ $status ] = (int) ( $counts[ $status ] ?? 0 );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Saves the average review score and number of reviews.
+	 *
+	 * @param int   $id      Application ID.
+	 * @param float $average Average total out of 100.
+	 * @param int   $count   Number of reviews.
+	 * @return void
+	 */
+	public function save_review_average( int $id, float $average, int $count ): void {
+		update_post_meta( $id, ApplicationMeta::AVERAGE_SCORE, $average );
+		update_post_meta( $id, ApplicationMeta::REVIEW_COUNT, $count );
+	}
+
+	/**
+	 * The saved average score and number of reviews (null average if none).
+	 *
+	 * @param int $id Application ID.
+	 * @return array{average: float|null, count: int}
+	 */
+	public function review_average( int $id ): array {
+		$count = absint( get_post_meta( $id, ApplicationMeta::REVIEW_COUNT, true ) );
+
+		return array(
+			'average' => $count ? (float) get_post_meta( $id, ApplicationMeta::AVERAGE_SCORE, true ) : null,
+			'count'   => $count,
 		);
 	}
 
@@ -266,14 +392,21 @@ final class ApplicationRepository {
 			update_post_meta( $id, ApplicationMeta::key( (string) $name ), $value );
 		}
 
-		// Keep the post title in step with the project title, for the admin list.
+		$post = array( 'ID' => $id );
+
+		// The post title follows the project title, for the admin list and search.
 		if ( array_key_exists( 'title', $values ) ) {
-			wp_update_post(
-				array(
-					'ID'         => $id,
-					'post_title' => $this->title_for( (string) $values['title'], $this->program_id( $id ) ),
-				)
-			);
+			$post['post_title'] = $this->title_for( (string) $values['title'], $this->program_id( $id ) );
+		}
+
+		// The (otherwise unused) excerpt holds the organisation name, so
+		// WordPress's own search finds applications by organisation too.
+		if ( array_key_exists( 'org_name', $values ) ) {
+			$post['post_excerpt'] = (string) $values['org_name'];
+		}
+
+		if ( count( $post ) > 1 ) {
+			wp_update_post( $post );
 		}
 	}
 

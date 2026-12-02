@@ -17,6 +17,7 @@ use GrantPortal\Domain\Money;
 use GrantPortal\Meta\ApplicationMeta;
 use GrantPortal\Meta\ProgramMeta;
 use GrantPortal\PostTypes\Application;
+use GrantPortal\PostTypes\Program;
 use GrantPortal\Users\Roles;
 use WP_Error;
 
@@ -128,49 +129,117 @@ final class ReviewService {
 	}
 
 	/**
-	 * Every reviewable application, for the queue.
+	 * Sort options for the queue.
 	 *
-	 * @param int $user_id Current user ID.
-	 * @return array<int, array<string, mixed>>
+	 * @var string[]
 	 */
-	public function queue( int $user_id ): array {
-		$averages = $this->scores->averages();
+	public const SORTABLE = array( 'submitted', 'requested', 'score', 'title' );
+
+	/**
+	 * One page of the queue, plus what the screen needs around it:
+	 * totals for paging, counts per status, and the filter options.
+	 *
+	 * @param int                  $user_id Current user ID.
+	 * @param array<string, mixed> $query   page, per_page, search, programs, statuses, orderby, order.
+	 * @return array<string, mixed>
+	 */
+	public function queue( int $user_id, array $query ): array {
+		$found = $this->applications->search_reviewable(
+			array(
+				'page'     => max( 1, (int) ( $query['page'] ?? 1 ) ),
+				'per_page' => min( 100, max( 1, (int) ( $query['per_page'] ?? 20 ) ) ),
+				'search'   => trim( (string) ( $query['search'] ?? '' ) ),
+				'programs' => array_map( 'intval', (array) ( $query['programs'] ?? array() ) ),
+				'statuses' => array_map( 'strval', (array) ( $query['statuses'] ?? array() ) ),
+				'orderby'  => in_array( $query['orderby'] ?? '', self::SORTABLE, true ) ? (string) $query['orderby'] : 'submitted',
+				'order'    => 'asc' === ( $query['order'] ?? '' ) ? 'asc' : 'desc',
+			)
+		);
+
+		// The current user's own scores for this page: one query.
+		$mine = $this->scores->totals_by_reviewer( $user_id, $found['ids'] );
+
+		return array(
+			'items'    => array_map( fn( int $id ): array => $this->queue_row( $id, $mine[ $id ] ?? null ), $found['ids'] ),
+			'total'    => $found['total'],
+			'pages'    => $found['pages'],
+			'counts'   => $this->applications->count_by_status(),
+			'programs' => $this->program_options(),
+			'statuses' => array_map(
+				static fn( string $status ): array => array(
+					'value' => $status,
+					'label' => ApplicationStatus::from( $status )->label(),
+				),
+				ApplicationRepository::reviewable_statuses()
+			),
+		);
+	}
+
+	/**
+	 * One row of the queue. Uses only post data and meta, which
+	 * search_reviewable() has already loaded: no extra queries.
+	 *
+	 * @param int        $id   Application ID.
+	 * @param float|null $mine The current user's total, if they scored it.
+	 * @return array<string, mixed>
+	 */
+	private function queue_row( int $id, ?float $mine ): array {
+		$status     = $this->applications->status( $id ) ?? ApplicationStatus::Submitted;
+		$program_id = $this->applications->program_id( $id );
+		$requested  = new Money( $this->applications->requested_amount( $id ) );
+		$submitted  = $this->applications->submitted_at( $id );
+		$average    = $this->applications->review_average( $id );
+
+		return array(
+			'id'           => $id,
+			'title'        => $this->title( $id ),
+			'organisation' => (string) get_post_meta( $id, ApplicationMeta::key( 'org_name' ), true ),
+			'applicant'    => $this->user_name( $this->applications->applicant_id( $id ) ),
+			'program'      => array(
+				'id'    => $program_id,
+				'title' => get_the_title( $program_id ),
+			),
+			'requested'    => array(
+				'amount'    => $requested->amount(),
+				'formatted' => $requested->format(),
+			),
+			'submitted'    => array(
+				'date'      => $submitted,
+				'formatted' => $this->format_date( $submitted, false ),
+			),
+			'status'       => $status->value,
+			'status_label' => $status->label(),
+			'score'        => array(
+				'average' => $average['average'],
+				'count'   => $average['count'],
+				'mine'    => $mine,
+			),
+		);
+	}
+
+	/**
+	 * Every program, for the queue's Program filter.
+	 *
+	 * @return array<int, array{value: int, label: string}>
+	 */
+	private function program_options(): array {
+		$programs = get_posts(
+			array(
+				'post_type'      => Program::POST_TYPE,
+				'post_status'    => array( 'publish', 'private', 'draft' ),
+				'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Programs are few; this fills the filter dropdown.
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+				'no_found_rows'  => true,
+			)
+		);
 
 		return array_map(
-			function ( int $id ) use ( $averages, $user_id ): array {
-				$status     = $this->applications->status( $id ) ?? ApplicationStatus::Submitted;
-				$program_id = $this->applications->program_id( $id );
-				$requested  = new Money( $this->applications->requested_amount( $id ) );
-				$submitted  = $this->applications->submitted_at( $id );
-				$mine       = $this->my_review( $id, $user_id );
-
-				return array(
-					'id'           => $id,
-					'title'        => $this->title( $id ),
-					'organisation' => (string) get_post_meta( $id, ApplicationMeta::key( 'org_name' ), true ),
-					'applicant'    => $this->user_name( $this->applications->applicant_id( $id ) ),
-					'program'      => array(
-						'id'    => $program_id,
-						'title' => get_the_title( $program_id ),
-					),
-					'requested'    => array(
-						'amount'    => $requested->amount(),
-						'formatted' => $requested->format(),
-					),
-					'submitted'    => array(
-						'date'      => $submitted,
-						'formatted' => $this->format_date( $submitted, false ),
-					),
-					'status'       => $status->value,
-					'status_label' => $status->label(),
-					'score'        => array(
-						'average' => $averages[ $id ]['average'] ?? null,
-						'count'   => $averages[ $id ]['count'] ?? 0,
-						'mine'    => $mine['total'] ?? null,
-					),
-				);
-			},
-			$this->applications->reviewable()
+			static fn( \WP_Post $program ): array => array(
+				'value' => $program->ID,
+				'label' => $program->post_title,
+			),
+			$programs
 		);
 	}
 
@@ -263,6 +332,7 @@ final class ReviewService {
 		}
 
 		$this->scores->save( $application_id, $user_id, $scores, $rubric->total( $scores ) );
+		$this->refresh_average( $application_id );
 
 		return $this->detail( $user_id, $application_id );
 	}
@@ -383,6 +453,19 @@ final class ReviewService {
 		do_action( 'grant_portal_application_status_changed', $application_id, $current, $target, $message, $user_id );
 
 		return $this->detail( $user_id, $application_id );
+	}
+
+	/**
+	 * Recalculates the application's saved average score and review count,
+	 * which the queue sorts by.
+	 *
+	 * @param int $application_id Application ID.
+	 * @return void
+	 */
+	public function refresh_average( int $application_id ): void {
+		$average = $this->scores->average_for( $application_id );
+
+		$this->applications->save_review_average( $application_id, $average['average'], $average['count'] );
 	}
 
 	/**

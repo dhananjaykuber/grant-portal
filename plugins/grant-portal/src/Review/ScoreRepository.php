@@ -81,6 +81,72 @@ final class ScoreRepository {
 	}
 
 	/**
+	 * Average total and number of reviews for one application.
+	 *
+	 * @param int $application_id Application ID.
+	 * @return array{average: float, count: int}
+	 */
+	public function average_for( int $application_id ): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table; always fresh.
+		$row = (array) $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT AVG(total) AS average, COUNT(*) AS reviews FROM %i WHERE application_id = %d',
+				Schema::reviews_table(),
+				$application_id
+			),
+			ARRAY_A
+		);
+
+		return array(
+			'average' => round( (float) ( $row['average'] ?? 0 ), 1 ),
+			'count'   => (int) ( $row['reviews'] ?? 0 ),
+		);
+	}
+
+	/**
+	 * One reviewer's totals for several applications, in a single query
+	 * (used for the visible page of the queue).
+	 *
+	 * @param int   $reviewer_id     Reviewer's user ID.
+	 * @param int[] $application_ids Application IDs.
+	 * @return array<int, float> Total keyed by application ID; missing = not scored.
+	 */
+	public function totals_by_reviewer( int $reviewer_id, array $application_ids ): array {
+		global $wpdb;
+
+		$application_ids = array_values( array_filter( array_map( 'intval', $application_ids ) ) );
+
+		if ( ! $application_ids ) {
+			return array();
+		}
+
+		$placeholders = implode( ',', array_fill( 0, count( $application_ids ), '%d' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table; always fresh.
+		$rows = (array) $wpdb->get_results(
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- One %d per ID, passed with "...".
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is only "%d,%d,…".
+				"SELECT application_id, total FROM %i WHERE reviewer_id = %d AND application_id IN ($placeholders)",
+				Schema::reviews_table(),
+				$reviewer_id,
+				...$application_ids
+			),
+			ARRAY_A
+		);
+
+		$totals = array();
+
+		foreach ( $rows as $row ) {
+			$totals[ (int) $row['application_id'] ] = (float) $row['total'];
+		}
+
+		return $totals;
+	}
+
+	/**
 	 * Average total and number of reviews, for every reviewed application.
 	 *
 	 * @return array<int, array{average: float, count: int}> Keyed by application ID.

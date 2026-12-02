@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Rest;
 
+use GrantPortal\Applications\ApplicationRepository;
 use GrantPortal\Review\ReviewService;
 use GrantPortal\Users\Roles;
 use WP_Error;
@@ -84,6 +85,46 @@ final class ReviewEndpoint {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'queue' ),
 				'permission_callback' => $allowed,
+				'args'                => array(
+					'page'     => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'default' => 1,
+					),
+					'per_page' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => 100,
+						'default' => 20,
+					),
+					'search'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'program'  => array(
+						'type'    => 'array',
+						'items'   => array( 'type' => 'integer' ),
+						'default' => array(),
+					),
+					'status'   => array(
+						'type'    => 'array',
+						'items'   => array(
+							'type' => 'string',
+							'enum' => ApplicationRepository::reviewable_statuses(),
+						),
+						'default' => array(),
+					),
+					'orderby'  => array(
+						'type'    => 'string',
+						'enum'    => ReviewService::SORTABLE,
+						'default' => 'submitted',
+					),
+					'order'    => array(
+						'type'    => 'string',
+						'enum'    => array( 'asc', 'desc' ),
+						'default' => 'desc',
+					),
+				),
 			)
 		);
 
@@ -173,12 +214,31 @@ final class ReviewEndpoint {
 	}
 
 	/**
-	 * The queue.
+	 * One page of the queue. Totals also go in the standard
+	 * X-WP-Total and X-WP-TotalPages headers.
 	 *
+	 * @param WP_REST_Request $request The request.
 	 * @return WP_REST_Response
 	 */
-	public function queue(): WP_REST_Response {
-		return new WP_REST_Response( $this->review->queue( get_current_user_id() ), 200 );
+	public function queue( WP_REST_Request $request ): WP_REST_Response {
+		$result = $this->review->queue(
+			get_current_user_id(),
+			array(
+				'page'     => (int) $request['page'],
+				'per_page' => (int) $request['per_page'],
+				'search'   => (string) $request['search'],
+				'programs' => (array) $request['program'],
+				'statuses' => (array) $request['status'],
+				'orderby'  => (string) $request['orderby'],
+				'order'    => (string) $request['order'],
+			)
+		);
+
+		$response = new WP_REST_Response( $result, 200 );
+		$response->header( 'X-WP-Total', (string) $result['total'] );
+		$response->header( 'X-WP-TotalPages', (string) $result['pages'] );
+
+		return $response;
 	}
 
 	/**
