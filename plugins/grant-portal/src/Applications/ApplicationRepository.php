@@ -218,6 +218,27 @@ final class ApplicationRepository {
 	}
 
 	/**
+	 * Saves the amount awarded (a copy of the awards ledger row, for lists).
+	 *
+	 * @param int $id     Application ID.
+	 * @param int $amount Whole rupees.
+	 * @return void
+	 */
+	public function save_awarded_amount( int $id, int $amount ): void {
+		update_post_meta( $id, ApplicationMeta::AWARDED_AMOUNT, $amount );
+	}
+
+	/**
+	 * The amount awarded (0 if not awarded).
+	 *
+	 * @param int $id Application ID.
+	 * @return int Whole rupees.
+	 */
+	public function awarded_amount( int $id ): int {
+		return absint( get_post_meta( $id, ApplicationMeta::AWARDED_AMOUNT, true ) );
+	}
+
+	/**
 	 * Staff's message to the applicant ('' if none).
 	 *
 	 * @param int $id Application ID.

@@ -121,6 +121,10 @@ $statuses: (
 			font-weight: 600;
 			color: $contrast;
 		}
+
+		.gp-dash__awarded {
+			color: #067647;
+		}
 	}
 
 	.gp-dash__deadline {
@@ -133,7 +137,7 @@ $statuses: (
 		}
 	}
 
-	// Message from staff (what to change, or why it was declined).
+	// Message from staff (what to change, why it was declined, or a note with an award).
 	.gp-dash__feedback {
 		padding: 12px 16px;
 		border-left: 4px solid $accent;

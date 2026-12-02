@@ -216,6 +216,7 @@ final class ApplicationService {
 		$deadline   = Deadline::from_meta( (string) get_post_meta( $program_id, ProgramMeta::DEADLINE, true ) );
 		$requested  = new Money( $this->repository->requested_amount( $id ) );
 		$submitted  = $this->repository->submitted_at( $id );
+		$awarded    = $this->repository->awarded_amount( $id );
 		$editable   = $status->is_editable_by_applicant();
 		$open       = $this->is_open( $program_id );
 
@@ -235,6 +236,7 @@ final class ApplicationService {
 			'status'       => $status->value,
 			'status_label' => $status->label(),
 			'requested'    => $requested->is_zero() ? '' : $requested->format(),
+			'awarded'      => ApplicationStatus::Awarded === $status && $awarded > 0 ? ( new Money( $awarded ) )->format() : '',
 			'updated'      => (string) get_the_modified_date( (string) get_option( 'date_format' ), $id ),
 			'submitted'    => '' === $submitted ? '' : (string) wp_date( (string) get_option( 'date_format' ), (int) strtotime( get_gmt_from_date( $submitted ) . ' UTC' ) ),
 			'deadline'     => null === $deadline ? null : array(
@@ -294,14 +296,14 @@ final class ApplicationService {
 
 	/**
 	 * Staff's message, shown to the applicant only while it matters:
-	 * what to change (Needs revision) or why it was declined.
+	 * what to change (Needs revision), why it was declined, or a note with an award.
 	 *
 	 * @param int               $id     Application ID.
 	 * @param ApplicationStatus $status Current status.
 	 * @return string
 	 */
 	private function feedback_for( int $id, ApplicationStatus $status ): string {
-		$shown = array( ApplicationStatus::NeedsRevision, ApplicationStatus::Declined );
+		$shown = array( ApplicationStatus::NeedsRevision, ApplicationStatus::Declined, ApplicationStatus::Awarded );
 
 		return in_array( $status, $shown, true ) ? $this->repository->feedback( $id ) : '';
 	}

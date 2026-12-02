@@ -96,7 +96,21 @@ function buildFields( programs, statuses ) {
 			label: __( 'Requested', 'grant-portal' ),
 			type: 'integer',
 			getValue: ( { item } ) => item.requested.amount,
-			render: ( { item } ) => item.requested.formatted,
+			render: ( { item } ) =>
+				item.awarded ? (
+					<div className="gp-queue__score">
+						<span>{ item.requested.formatted }</span>
+						<span className="gp-queue__awarded">
+							{ sprintf(
+								/* translators: %s: Amount awarded. */
+								__( '%s awarded', 'grant-portal' ),
+								item.awarded
+							) }
+						</span>
+					</div>
+				) : (
+					item.requested.formatted
+				),
 			filterBy: false,
 		},
 		{

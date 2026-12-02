@@ -75,6 +75,14 @@ final class ApplicationMeta {
 	public const REVIEW_COUNT = '_gp_review_count';
 
 	/**
+	 * Amount awarded, in whole rupees. A copy of the row in the awards
+	 * table (the ledger), kept on the post for quick display in lists.
+	 *
+	 * @var string
+	 */
+	public const AWARDED_AMOUNT = '_gp_awarded_amount';
+
+	/**
 	 * Form fields.
 	 *
 	 * @var FormSchema
@@ -121,6 +129,7 @@ final class ApplicationMeta {
 		$this->register_key( self::FEEDBACK, 'string', __( 'Message from staff to the applicant.', 'grant-portal' ) );
 		$this->register_key( self::AVERAGE_SCORE, 'number', __( 'Average review score, out of 100.', 'grant-portal' ) );
 		$this->register_key( self::REVIEW_COUNT, 'integer', __( 'Number of reviews.', 'grant-portal' ) );
+		$this->register_key( self::AWARDED_AMOUNT, 'integer', __( 'Amount awarded, in rupees.', 'grant-portal' ) );
 
 		foreach ( $this->schema->fields() as $name => $field ) {
 			$this->register_key( self::key( $name ), $this->meta_type( (string) $field['type'] ), (string) $field['label'] );

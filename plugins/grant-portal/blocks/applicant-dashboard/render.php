@@ -95,6 +95,13 @@ $grant_portal_first_name   = $grant_portal_user->first_name ? $grant_portal_user
 							</div>
 						<?php endif; ?>
 
+						<?php if ( '' !== $grant_portal_app['awarded'] ) : ?>
+							<div>
+								<dt><?php esc_html_e( 'Awarded', 'grant-portal' ); ?></dt>
+								<dd class="gp-dash__awarded"><?php echo esc_html( $grant_portal_app['awarded'] ); ?></dd>
+							</div>
+						<?php endif; ?>
+
 						<?php if ( '' !== $grant_portal_app['submitted'] ) : ?>
 							<div>
 								<dt><?php esc_html_e( 'Submitted', 'grant-portal' ); ?></dt>

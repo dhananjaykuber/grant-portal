@@ -102,8 +102,8 @@ function Empty( { text = __( 'Not answered', 'grant-portal' ) } ) {
 /**
  * One answer, displayed for its field type.
  *
- * @param {Object} props
- * @param {Object} props.field Field (name, label, type, options).
+ * @param {Object}                                props
+ * @param {Object}                                props.field Field (name, label, type, options).
  * @param {?(string|number|boolean|Object|Array)} props.value The applicant's answer.
  */
 function Answer( { field, value } ) {

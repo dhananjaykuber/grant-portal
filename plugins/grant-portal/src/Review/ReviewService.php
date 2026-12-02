@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace GrantPortal\Review;
 
 use GrantPortal\Applications\ApplicationRepository;
+use GrantPortal\Awards\AwardService;
 use GrantPortal\Applications\ApplicationService;
 use GrantPortal\Applications\FormSchema;
 use GrantPortal\Domain\ApplicationStatus;
@@ -30,7 +31,8 @@ use WP_Error;
  *                     until it is awarded or declined. Everyone sees all scores.
  * - add_note():       internal notes, never shown to applicants.
  * - change_status():  Start review (reviewers), Request changes and Decline (managers).
- *                     Every change is checked with ApplicationStatus::can_transition_to()
+ * - award():          Award (managers): takes the amount from the program's budget.
+ *                     Every status change is checked with ApplicationStatus::can_transition_to()
  *                     and recorded as a system note.
  *
  * Errors are WP_Error with an HTTP status, ready for the REST API.
@@ -73,6 +75,13 @@ final class ReviewService {
 	private readonly FormSchema $schema;
 
 	/**
+	 * Program budgets and awards.
+	 *
+	 * @var AwardService
+	 */
+	private readonly AwardService $awards;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ApplicationRepository $applications        Reads application data.
@@ -80,13 +89,15 @@ final class ReviewService {
 	 * @param ScoreRepository       $scores              Reviewers' scores.
 	 * @param NoteRepository        $notes               Internal notes.
 	 * @param FormSchema            $schema              Form steps and labels.
+	 * @param AwardService          $awards              Program budgets and awards.
 	 */
-	public function __construct( ApplicationRepository $applications, ApplicationService $application_service, ScoreRepository $scores, NoteRepository $notes, FormSchema $schema ) {
+	public function __construct( ApplicationRepository $applications, ApplicationService $application_service, ScoreRepository $scores, NoteRepository $notes, FormSchema $schema, AwardService $awards ) {
 		$this->applications        = $applications;
 		$this->application_service = $application_service;
 		$this->scores              = $scores;
 		$this->notes               = $notes;
 		$this->schema              = $schema;
+		$this->awards              = $awards;
 	}
 
 	/**
@@ -112,6 +123,12 @@ final class ReviewService {
 				'status'     => ApplicationStatus::UnderReview,
 				'capability' => Roles::CAP_REVIEW,
 				'message'    => 'none',
+			),
+			'award'           => array(
+				'label'      => __( 'Award', 'grant-portal' ),
+				'status'     => ApplicationStatus::Awarded,
+				'capability' => Roles::CAP_AWARD,
+				'message'    => 'optional',
 			),
 			'request_changes' => array(
 				'label'      => __( 'Request changes', 'grant-portal' ),
@@ -189,6 +206,7 @@ final class ReviewService {
 		$requested  = new Money( $this->applications->requested_amount( $id ) );
 		$submitted  = $this->applications->submitted_at( $id );
 		$average    = $this->applications->review_average( $id );
+		$awarded    = $this->applications->awarded_amount( $id );
 
 		return array(
 			'id'           => $id,
@@ -209,6 +227,7 @@ final class ReviewService {
 			),
 			'status'       => $status->value,
 			'status_label' => $status->label(),
+			'awarded'      => $awarded > 0 ? ( new Money( $awarded ) )->format() : null,
 			'score'        => array(
 				'average' => $average['average'],
 				'count'   => $average['count'],
@@ -264,34 +283,43 @@ final class ReviewService {
 		$max_award  = new Money( absint( get_post_meta( $program_id, ProgramMeta::MAX_AWARD, true ) ) );
 		$reviews    = $this->reviews( $application_id );
 		$mine       = $this->my_review( $application_id, $user_id );
+		$award      = $this->awards->award_for( $application_id );
 
 		return array(
-			'id'           => $application_id,
-			'title'        => $this->title( $application_id ),
-			'status'       => $status->value,
-			'status_label' => $status->label(),
-			'applicant'    => array(
+			'id'               => $application_id,
+			'title'            => $this->title( $application_id ),
+			'status'           => $status->value,
+			'status_label'     => $status->label(),
+			'applicant'        => array(
 				'name'  => $applicant ? $applicant->display_name : '',
 				'email' => $applicant ? $applicant->user_email : '',
 			),
-			'program'      => array(
+			'program'          => array(
 				'id'        => $program_id,
 				'title'     => get_the_title( $program_id ),
 				'url'       => (string) get_permalink( $program_id ),
 				'max_award' => $max_award->format(),
 			),
-			'requested'    => $requested->format(),
-			'submitted'    => $this->format_date( $this->applications->submitted_at( $application_id ) ),
-			'steps'        => $this->steps(),
-			'values'       => $this->application_service->to_array( $application_id )['values'],
-			'feedback'     => $this->applications->feedback( $application_id ),
-			'rubric'       => Rubric::for_program( $program_id )->to_array(),
-			'can_score'    => $this->can_score( $status ),
-			'my_scores'    => $mine['scores'] ?? null,
-			'reviews'      => $reviews,
-			'average'      => $reviews ? round( array_sum( array_column( $reviews, 'total' ) ) / count( $reviews ), 1 ) : null,
-			'notes'        => $this->notes_for( $application_id ),
-			'actions'      => $this->allowed_actions( $user_id, $status ),
+			'requested'        => $requested->format(),
+			'requested_amount' => $requested->amount(),
+			'submitted'        => $this->format_date( $this->applications->submitted_at( $application_id ) ),
+			'award'            => null === $award ? null : array(
+				'amount'    => $award['amount'],
+				'formatted' => ( new Money( $award['amount'] ) )->format(),
+				'by'        => $this->user_name( $award['awarded_by'] ),
+				'date'      => $this->format_date( $award['created_at'] ),
+			),
+			'budget'           => $this->awards->budget( $program_id )->to_array(),
+			'steps'            => $this->steps(),
+			'values'           => $this->application_service->to_array( $application_id )['values'],
+			'feedback'         => $this->applications->feedback( $application_id ),
+			'rubric'           => Rubric::for_program( $program_id )->to_array(),
+			'can_score'        => $this->can_score( $status ),
+			'my_scores'        => $mine['scores'] ?? null,
+			'reviews'          => $reviews,
+			'average'          => $reviews ? round( array_sum( array_column( $reviews, 'total' ) ) / count( $reviews ), 1 ) : null,
+			'notes'            => $this->notes_for( $application_id ),
+			'actions'          => $this->allowed_actions( $user_id, $status ),
 		);
 	}
 
@@ -380,6 +408,85 @@ final class ReviewService {
 	 * @return array<string, mixed>|WP_Error The updated detail().
 	 */
 	public function change_status( int $user_id, int $application_id, string $action, string $message = '' ): array|WP_Error {
+		if ( 'award' === $action ) {
+			return new WP_Error( 'grant_portal_use_award', __( 'Awards need an amount. Use the award endpoint.', 'grant-portal' ), array( 'status' => 400 ) );
+		}
+
+		$checked = $this->check_action( $user_id, $application_id, $action );
+
+		if ( is_wp_error( $checked ) ) {
+			return $checked;
+		}
+
+		[ $current, $definition ] = $checked;
+
+		$message = trim( sanitize_textarea_field( $message ) );
+
+		if ( 'required' === $definition['message'] && '' === $message ) {
+			return new WP_Error(
+				'grant_portal_invalid',
+				__( 'Please tell the applicant what to change.', 'grant-portal' ),
+				array(
+					'status' => 422,
+					'errors' => array( 'message' => __( 'Please tell the applicant what to change.', 'grant-portal' ) ),
+				)
+			);
+		}
+
+		$this->record_change( $user_id, $application_id, $current, $definition, $message );
+
+		return $this->detail( $user_id, $application_id );
+	}
+
+	/**
+	 * Awards the application: takes the amount from its program's budget,
+	 * then moves it to Awarded.
+	 *
+	 * @param int    $user_id        Current user ID.
+	 * @param int    $application_id Application ID.
+	 * @param int    $amount         Whole rupees.
+	 * @param string $message        Optional message to the applicant.
+	 * @return array<string, mixed>|WP_Error The updated detail().
+	 */
+	public function award( int $user_id, int $application_id, int $amount, string $message = '' ): array|WP_Error {
+		$checked = $this->check_action( $user_id, $application_id, 'award' );
+
+		if ( is_wp_error( $checked ) ) {
+			return $checked;
+		}
+
+		[ $current, $definition ] = $checked;
+
+		$taken = $this->awards->take_from_budget( $application_id, $this->applications->program_id( $application_id ), $amount, $user_id );
+
+		if ( is_wp_error( $taken ) ) {
+			return $taken;
+		}
+
+		$this->applications->save_awarded_amount( $application_id, $amount );
+
+		$this->record_change(
+			$user_id,
+			$application_id,
+			$current,
+			$definition,
+			trim( sanitize_textarea_field( $message ) ),
+			/* translators: %s: Amount awarded. */
+			sprintf( __( 'Amount awarded: %s', 'grant-portal' ), ( new Money( $amount ) )->format() )
+		);
+
+		return $this->detail( $user_id, $application_id );
+	}
+
+	/**
+	 * Checks that this user may take this action on this application now.
+	 *
+	 * @param int    $user_id        Current user ID.
+	 * @param int    $application_id Application ID.
+	 * @param string $action         Key from actions().
+	 * @return array{0: ApplicationStatus, 1: array<string, mixed>}|WP_Error Current status and the action.
+	 */
+	private function check_action( int $user_id, int $application_id, string $action ): array|WP_Error {
 		$error = $this->check_reviewable( $application_id );
 
 		if ( null !== $error ) {
@@ -408,18 +515,23 @@ final class ReviewService {
 			);
 		}
 
-		$message = trim( sanitize_textarea_field( $message ) );
+		return array( $current, $definition );
+	}
 
-		if ( 'required' === $definition['message'] && '' === $message ) {
-			return new WP_Error(
-				'grant_portal_invalid',
-				__( 'Please tell the applicant what to change.', 'grant-portal' ),
-				array(
-					'status' => 422,
-					'errors' => array( 'message' => __( 'Please tell the applicant what to change.', 'grant-portal' ) ),
-				)
-			);
-		}
+	/**
+	 * Saves a status change: the new status, the message to the applicant,
+	 * a history note, and the grant_portal_application_status_changed action.
+	 *
+	 * @param int                  $user_id        Staff member.
+	 * @param int                  $application_id Application ID.
+	 * @param ApplicationStatus    $current        Status before.
+	 * @param array<string, mixed> $definition     The action (from actions()).
+	 * @param string               $message        Message to the applicant ('' if none).
+	 * @param string               $extra          Extra history line (e.g. the amount).
+	 * @return void
+	 */
+	private function record_change( int $user_id, int $application_id, ApplicationStatus $current, array $definition, string $message, string $extra = '' ): void {
+		$target = $definition['status'];
 
 		$this->applications->set_status( $application_id, $target );
 
@@ -433,6 +545,10 @@ final class ReviewService {
 			$this->user_name( $user_id ),
 			$target->label()
 		);
+
+		if ( '' !== $extra ) {
+			$history .= "\n" . $extra;
+		}
 
 		if ( '' !== $message ) {
 			/* translators: %s: Message sent to the applicant. */
@@ -451,8 +567,6 @@ final class ReviewService {
 		 * @param int               $user_id        Staff member who made the change.
 		 */
 		do_action( 'grant_portal_application_status_changed', $application_id, $current, $target, $message, $user_id );
-
-		return $this->detail( $user_id, $application_id );
 	}
 
 	/**
@@ -491,6 +605,7 @@ final class ReviewService {
 
 		$this->scores->delete_for_application( $post_id );
 		$this->notes->delete_for_application( $post_id );
+		$this->awards->delete_for_application( $post_id );
 	}
 
 	/**

@@ -25,6 +25,7 @@ use WP_REST_Server;
  *     PUT  /grant-portal/v1/review/applications/{id}/score   { scores }
  *     POST /grant-portal/v1/review/applications/{id}/notes   { body }
  *     POST /grant-portal/v1/review/applications/{id}/status  { action, message }
+ *     POST /grant-portal/v1/review/applications/{id}/award   { amount, message }
  *
  * All rules live in ReviewService; this class only translates
  * between HTTP and the service.
@@ -185,7 +186,42 @@ final class ReviewEndpoint {
 					'action'  => array(
 						'type'     => 'string',
 						'required' => true,
-						'enum'     => array_keys( $this->review->actions() ),
+						// Award has its own route, because it needs an amount.
+						'enum'     => array_values( array_diff( array_keys( $this->review->actions() ), array( 'award' ) ) ),
+					),
+					'message' => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
+
+		$this->register_award_route( $namespace, $item, $id );
+	}
+
+	/**
+	 * Registers the award route (managers; the service checks the capability).
+	 *
+	 * @param string               $route_namespace REST namespace.
+	 * @param string               $item      Item route.
+	 * @param array<string, mixed> $id        The id argument.
+	 * @return void
+	 */
+	private function register_award_route( string $route_namespace, string $item, array $id ): void {
+		register_rest_route(
+			$route_namespace,
+			$item . '/award',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'award' ),
+				'permission_callback' => array( $this, 'can_review' ),
+				'args'                => array(
+					'id'      => $id,
+					'amount'  => array(
+						'type'     => 'integer',
+						'required' => true,
+						'minimum'  => 1,
 					),
 					'message' => array(
 						'type'    => 'string',
@@ -280,6 +316,18 @@ final class ReviewEndpoint {
 	public function status( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		return $this->respond(
 			$this->review->change_status( get_current_user_id(), (int) $request['id'], (string) $request['action'], (string) $request['message'] )
+		);
+	}
+
+	/**
+	 * Awards the application.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function award( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return $this->respond(
+			$this->review->award( get_current_user_id(), (int) $request['id'], (int) $request['amount'], (string) $request['message'] )
 		);
 	}
 
