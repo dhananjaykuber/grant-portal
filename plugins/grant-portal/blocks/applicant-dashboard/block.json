@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/applicant-dashboard",
+	"version": "0.1.0",
+	"title": "Applicant Dashboard",
+	"category": "widgets",
+	"icon": "id-alt",
+	"description": "Shows the logged-in applicant's applications, with each one's status and a link to continue or view it.",
+	"keywords": [ "dashboard", "my applications", "status", "applicant" ],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide" ],
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}

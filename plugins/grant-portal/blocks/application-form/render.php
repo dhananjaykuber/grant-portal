@@ -19,6 +19,7 @@
 declare( strict_types = 1 );
 
 use GrantPortal\Applications\ApplyPage;
+use GrantPortal\Applications\DashboardPage;
 use GrantPortal\Applications\FormSchema;
 use GrantPortal\Domain\Deadline;
 use GrantPortal\Domain\Money;
@@ -266,6 +267,7 @@ $grant_portal_field = static function ( string $name, array $field ) use ( $gran
 
 	<?php // Shown instead of the form once the application is submitted. ?>
 	<div class="gp-apply__locked" hidden>
+		<p class="gp-apply__back-link"><a href="<?php echo esc_url( DashboardPage::url() ); ?>"><?php esc_html_e( '← My applications', 'grant-portal' ); ?></a></p>
 		<p class="gp-apply__status"></p>
 		<div class="gp-review" data-review="locked"></div>
 	</div>

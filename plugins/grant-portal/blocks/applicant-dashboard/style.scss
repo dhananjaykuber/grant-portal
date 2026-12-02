@@ -1,0 +1,198 @@
+// Applicant Dashboard styles. Loaded on the front end and in the editor.
+//
+// Colours come from the active theme's palette, with fallbacks.
+
+@use "sass:list";
+
+$primary: var(--wp--preset--color--primary, #0f4c5c);
+$accent: var(--wp--preset--color--accent, #e9a23b);
+$contrast: var(--wp--preset--color--contrast, #1f2933);
+$muted: var(--wp--preset--color--muted, #5f6b7a);
+$border: var(--wp--preset--color--border, #e5e7eb);
+$base: var(--wp--preset--color--base, #fff);
+$surface: var(--wp--preset--color--surface, #faf8f5);
+
+// Status badge colours: [text, background tint source].
+$statuses: (
+	"draft": ($muted, $muted),
+	"submitted": (#175cd3, #175cd3),
+	"under_review": (#6941c6, #6941c6),
+	"needs_revision": (#b54708, $accent),
+	"awarded": (#067647, #067647),
+	"declined": (#b42318, #b42318),
+);
+
+.wp-block-grant-portal-applicant-dashboard {
+
+	// "Hi, Priya" + intro, with "Browse programs" on the right.
+	.gp-dash__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 32px;
+	}
+
+	.gp-dash__title {
+		margin: 0;
+		font-size: var(--wp--preset--font-size--x-large, 40px);
+	}
+
+	.gp-dash__intro {
+		margin: 8px 0 0;
+		color: $muted;
+	}
+
+	// Cards: one per application.
+	.gp-dash__list {
+		display: grid;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.gp-dash__card {
+		display: grid;
+		gap: 12px;
+		padding: 24px;
+		border: 1px solid $border;
+		border-radius: 12px;
+		background: $base;
+	}
+
+	.gp-dash__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+	}
+
+	.gp-dash__program {
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: $muted;
+		text-decoration: none;
+
+		&:hover {
+			color: $primary;
+		}
+	}
+
+	.gp-dash__project {
+		margin: 0;
+		font-size: var(--wp--preset--font-size--medium, 20px);
+	}
+
+	// Status pill, coloured by status.
+	.gp-dash__status {
+		padding: 4px 12px;
+		border-radius: 999px;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		font-weight: 600;
+		white-space: nowrap;
+
+		@each $name, $colours in $statuses {
+			&.is-#{$name} {
+				color: list.nth($colours, 1);
+				background-color: color-mix(in srgb, #{list.nth($colours, 2)} 12%, transparent);
+			}
+		}
+	}
+
+	// Requested · Submitted / Last saved · Deadline.
+	.gp-dash__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 40px;
+		margin: 0;
+
+		dt {
+			font-size: var(--wp--preset--font-size--x-small, 13px);
+			color: $muted;
+		}
+
+		dd {
+			margin: 2px 0 0;
+			font-weight: 600;
+			color: $contrast;
+		}
+	}
+
+	.gp-dash__deadline {
+		&.is-closing-soon {
+			color: #7a4a00;
+		}
+
+		&.is-closed {
+			color: $muted;
+		}
+	}
+
+	.gp-dash__note {
+		margin: 0;
+		padding: 10px 14px;
+		border-radius: 8px;
+		background: $surface;
+		color: $muted;
+		font-size: var(--wp--preset--font-size--small, 15px);
+	}
+
+	// Buttons: filled (Continue) or outlined (View, Browse programs).
+	.gp-dash__button {
+		justify-self: start;
+		display: inline-block;
+		padding: 10px 20px;
+		border: 2px solid $primary;
+		border-radius: 8px;
+		background: $primary;
+		color: $base;
+		font-size: var(--wp--preset--font-size--small, 15px);
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color 0.15s ease, color 0.15s ease;
+
+		&:hover {
+			background: $contrast;
+			border-color: $contrast;
+			color: $base;
+		}
+
+		&.is-secondary {
+			background: transparent;
+			border-color: $contrast;
+			color: $contrast;
+
+			&:hover {
+				background: $contrast;
+				color: $base;
+			}
+		}
+	}
+
+	// No applications yet.
+	.gp-dash__empty {
+		padding: 40px 24px;
+		border: 2px dashed $border;
+		border-radius: 12px;
+		text-align: center;
+
+		p {
+			margin: 0 0 8px;
+		}
+
+		.gp-dash__button {
+			margin-top: 16px;
+		}
+	}
+
+	.gp-dash__footer {
+		margin: 40px 0 0;
+		font-size: var(--wp--preset--font-size--small, 15px);
+		color: $muted;
+	}
+}

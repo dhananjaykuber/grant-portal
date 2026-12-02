@@ -36,6 +36,14 @@ final class Plugin {
 	private readonly string $version;
 
 	/**
+	 * The rules for applying, shared with blocks that need them
+	 * (e.g. the Applicant Dashboard). Set in boot().
+	 *
+	 * @var Applications\ApplicationService|null
+	 */
+	private ?Applications\ApplicationService $application_service = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $file    Absolute path to the main plugin file.
@@ -106,9 +114,10 @@ final class Plugin {
 		( new Rest\LoginEndpoint( new Users\Login(), $redirects ) )->register();
 
 		// Applications and their documents share one repository and one set of rules.
-		$application_repository = new Applications\ApplicationRepository( $form_schema );
-		$application_service    = new Applications\ApplicationService( $application_repository, new Applications\ApplicationValidator( $form_schema ) );
-		$document_service       = new Documents\DocumentService( $application_service, $application_repository, new Documents\DocumentStorage(), $form_schema );
+		$application_repository    = new Applications\ApplicationRepository( $form_schema );
+		$application_service       = new Applications\ApplicationService( $application_repository, new Applications\ApplicationValidator( $form_schema ) );
+		$this->application_service = $application_service;
+		$document_service          = new Documents\DocumentService( $application_service, $application_repository, new Documents\DocumentStorage(), $form_schema );
 
 		$document_service->register();
 		( new Rest\ApplicationsEndpoint( $application_service ) )->register();
@@ -116,6 +125,7 @@ final class Plugin {
 
 		// The application form page: logged-out visitors log in first, then come back.
 		( new Applications\ApplyPage() )->register();
+		( new Applications\DashboardPage() )->register();
 
 		// Admin pages.
 		( new Admin\ReviewPage() )->register();
@@ -153,5 +163,16 @@ final class Plugin {
 	 */
 	public function version(): string {
 		return $this->version;
+	}
+
+	/**
+	 * The shared application service: \GrantPortal\plugin()->applications().
+	 *
+	 * @return Applications\ApplicationService
+	 */
+	public function applications(): Applications\ApplicationService {
+		$this->boot();
+
+		return $this->application_service;
 	}
 }

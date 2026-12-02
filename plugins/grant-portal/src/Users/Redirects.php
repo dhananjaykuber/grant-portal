@@ -9,14 +9,14 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Users;
 
-use GrantPortal\PostTypes\Program;
+use GrantPortal\Applications\DashboardPage;
 
 /**
  * One place that decides where a logged-in user goes: after registering,
  * after logging in, or when opening a guest-only page (register, log in).
  *
  * - Staff (reviewers, program managers, admins) go to wp-admin.
- * - Applicants go to the programs list (later: their dashboard).
+ * - Applicants go to their dashboard (My applications).
  * - A page the user asked for (e.g. "log in to apply" on a program) wins,
  *   as long as it is on this site.
  */
@@ -63,11 +63,11 @@ final class Redirects {
 	}
 
 	/**
-	 * The applicant's starting page: the programs list (later: their dashboard).
+	 * The applicant's starting page: their dashboard.
 	 *
 	 * @return string
 	 */
 	public function applicant_home(): string {
-		return (string) get_post_type_archive_link( Program::POST_TYPE );
+		return DashboardPage::url();
 	}
 }
