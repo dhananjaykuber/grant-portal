@@ -104,12 +104,15 @@ final class Plugin {
 		// REST API.
 		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects ) )->register();
 		( new Rest\LoginEndpoint( new Users\Login(), $redirects ) )->register();
-		( new Rest\ApplicationsEndpoint(
-			new Applications\ApplicationService(
-				new Applications\ApplicationRepository( $form_schema ),
-				new Applications\ApplicationValidator( $form_schema )
-			)
-		) )->register();
+
+		// Applications and their documents share one repository and one set of rules.
+		$application_repository = new Applications\ApplicationRepository( $form_schema );
+		$application_service    = new Applications\ApplicationService( $application_repository, new Applications\ApplicationValidator( $form_schema ) );
+		$document_service       = new Documents\DocumentService( $application_service, $application_repository, new Documents\DocumentStorage(), $form_schema );
+
+		$document_service->register();
+		( new Rest\ApplicationsEndpoint( $application_service ) )->register();
+		( new Rest\DocumentsEndpoint( $document_service ) )->register();
 
 		// The application form page: logged-out visitors log in first, then come back.
 		( new Applications\ApplyPage() )->register();
