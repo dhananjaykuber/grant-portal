@@ -9,7 +9,12 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import { rubricTotal } from './format';
 
-export default function ScoreCard( { application, restPath, onSaved } ) {
+export default function ScoreCard( {
+	application,
+	restPath,
+	onSaved,
+	onStale,
+} ) {
 	const { rubric, my_scores: saved, can_score: canScore } = application;
 
 	const [ scores, setScores ] = useState( saved || {} );
@@ -17,7 +22,9 @@ export default function ScoreCard( { application, restPath, onSaved } ) {
 	const [ message, setMessage ] = useState( null );
 
 	// Another application, or fresh data from the server: start from what is saved.
-	useEffect( () => setScores( saved || {} ), [ application.id, saved ] );
+	// Compared by content: a reload with the same saved scores keeps unsaved picks.
+	const savedKey = JSON.stringify( saved || {} );
+	useEffect( () => setScores( saved || {} ), [ application.id, savedKey ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const total = rubricTotal( rubric, scores );
 	const isChanged =
@@ -39,14 +46,19 @@ export default function ScoreCard( { application, restPath, onSaved } ) {
 					text: __( 'Your score is saved.', 'grant-portal' ),
 				} );
 			} )
-			.catch( ( error ) =>
+			.catch( ( error ) => {
+				if ( error?.data?.stale ) {
+					onStale( error.message );
+					return;
+				}
+
 				setMessage( {
 					status: 'error',
 					text:
 						error?.message ||
 						__( 'The score could not be saved.', 'grant-portal' ),
-				} )
-			)
+				} );
+			} )
 			.finally( () => setIsSaving( false ) );
 	};
 

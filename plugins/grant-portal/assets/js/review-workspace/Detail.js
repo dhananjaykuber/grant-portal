@@ -5,10 +5,14 @@
  * Loads GET /review/applications/{id}. Saving a score or changing the
  * status returns the whole application again, so the screen always
  * shows what the server saved.
+ *
+ * If someone else changed the application while this screen was open,
+ * the server refuses the action as "stale"; the screen then reloads the
+ * application and says why (onStale()).
  */
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Notice, Spinner } from '@wordpress/components';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import Notes from './Notes';
@@ -21,12 +25,48 @@ import TeamScores from './TeamScores';
 export default function Detail( { id, config, onBack } ) {
 	const [ application, setApplication ] = useState( null );
 	const [ error, setError ] = useState( '' );
+	const [ notice, setNotice ] = useState( '' );
+	const isReloading = useRef( false );
+
+	// Loads the application again, with an optional explanation.
+	const reload = ( text = '' ) => {
+		if ( isReloading.current ) {
+			return;
+		}
+
+		isReloading.current = true;
+
+		apiFetch( { path: `${ config.restPath }/${ id }` } )
+			.then( ( response ) => {
+				setApplication( response );
+				if ( text ) {
+					setNotice( text );
+				}
+			} )
+			.finally( () => {
+				isReloading.current = false;
+			} );
+	};
+
+	// This user's action was refused because someone else changed it first.
+	const onStale = ( message ) =>
+		reload(
+			sprintf(
+				/* translators: %s: Server message, e.g. This application is now "Awarded". */
+				__(
+					'Someone else updated this application while you had it open. %s The latest version is shown below.',
+					'grant-portal'
+				),
+				message
+			)
+		);
 
 	useEffect( () => {
 		let isCurrent = true;
 
 		setApplication( null );
 		setError( '' );
+		setNotice( '' );
 
 		apiFetch( { path: `${ config.restPath }/${ id }` } )
 			.then( ( response ) => isCurrent && setApplication( response ) )
@@ -77,6 +117,12 @@ export default function Detail( { id, config, onBack } ) {
 	return (
 		<div className="gp-review gp-detail">
 			{ back }
+
+			{ notice && (
+				<Notice status="warning" onRemove={ () => setNotice( '' ) }>
+					{ notice }
+				</Notice>
+			) }
 
 			<header className="gp-detail__header">
 				<div>
@@ -158,11 +204,13 @@ export default function Detail( { id, config, onBack } ) {
 						application={ application }
 						restPath={ restPath }
 						onChanged={ setApplication }
+						onStale={ onStale }
 					/>
 					<ScoreCard
 						application={ application }
 						restPath={ restPath }
 						onSaved={ setApplication }
+						onStale={ onStale }
 					/>
 					<TeamScores application={ application } />
 					<Notes

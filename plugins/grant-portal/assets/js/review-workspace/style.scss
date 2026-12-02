@@ -555,3 +555,8 @@ $gp-accent: var(--wp-admin-theme-color, #3858e9);
 	color: #067647;
 	font-size: 12px;
 }
+
+// "Someone else updated this application" warning.
+.gp-detail > .components-notice {
+	margin: 0 0 16px;
+}

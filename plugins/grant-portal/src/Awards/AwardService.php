@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Awards;
 
+use GrantPortal\Database\Lock;
 use GrantPortal\Domain\Money;
 use GrantPortal\Domain\ProgramBudget;
 use GrantPortal\Meta\ProgramMeta;
@@ -17,7 +18,7 @@ use WP_Error;
 /**
  * Takes an award out of a program's budget, safely:
  *
- * 1. Locks the program (a MySQL named lock), so two managers awarding
+ * 1. Locks the program (Database\Lock), so two managers awarding
  *    at the same moment are handled one after the other.
  * 2. Re-reads what is left and checks the amount (ProgramBudget).
  * 3. Saves the award row (the ledger), then unlocks.
@@ -28,13 +29,6 @@ use WP_Error;
 final class AwardService {
 
 	/**
-	 * Seconds to wait for another award on the same program to finish.
-	 *
-	 * @var int
-	 */
-	private const LOCK_TIMEOUT = 10;
-
-	/**
 	 * The awards ledger.
 	 *
 	 * @var AwardRepository
@@ -42,12 +36,21 @@ final class AwardService {
 	private readonly AwardRepository $awards;
 
 	/**
+	 * Makes one award per program happen at a time.
+	 *
+	 * @var Lock
+	 */
+	private readonly Lock $lock;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param AwardRepository $awards The awards ledger.
+	 * @param Lock            $lock   Database locks.
 	 */
-	public function __construct( AwardRepository $awards ) {
+	public function __construct( AwardRepository $awards, Lock $lock ) {
 		$this->awards = $awards;
+		$this->lock   = $lock;
 	}
 
 	/**
@@ -88,25 +91,29 @@ final class AwardService {
 			return $this->invalid( __( 'Please enter an amount to award.', 'grant-portal' ) );
 		}
 
-		if ( ! $this->lock( $program_id ) ) {
-			return new WP_Error( 'grant_portal_busy', __( 'Another award for this program is being saved. Please try again.', 'grant-portal' ), array( 'status' => 409 ) );
-		}
+		return $this->lock->run(
+			'award_program_' . $program_id,
+			function () use ( $application_id, $program_id, $amount, $user_id ): bool|WP_Error {
+				$problem = $this->budget( $program_id )->problem_with( new Money( $amount ) );
 
-		try {
-			$problem = $this->budget( $program_id )->problem_with( new Money( $amount ) );
+				if ( null !== $problem ) {
+					return $this->invalid( $problem );
+				}
 
-			if ( null !== $problem ) {
-				return $this->invalid( $problem );
+				if ( ! $this->awards->add( $application_id, $program_id, $amount, $user_id ) ) {
+					return new WP_Error(
+						'grant_portal_already_awarded',
+						__( 'This application has already been awarded.', 'grant-portal' ),
+						array(
+							'status' => 409,
+							'stale'  => true,
+						)
+					);
+				}
+
+				return true;
 			}
-
-			if ( ! $this->awards->add( $application_id, $program_id, $amount, $user_id ) ) {
-				return new WP_Error( 'grant_portal_already_awarded', __( 'This application has already been awarded.', 'grant-portal' ), array( 'status' => 409 ) );
-			}
-
-			return true;
-		} finally {
-			$this->unlock( $program_id );
-		}
+		);
 	}
 
 	/**
@@ -134,43 +141,5 @@ final class AwardService {
 				'errors' => array( 'amount' => $message ),
 			)
 		);
-	}
-
-	/**
-	 * Waits for, then takes, the program's lock.
-	 *
-	 * @param int $program_id Program ID.
-	 * @return bool Whether the lock was taken.
-	 */
-	private function lock( int $program_id ): bool {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A lock, not data.
-		return 1 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $this->lock_name( $program_id ), self::LOCK_TIMEOUT ) );
-	}
-
-	/**
-	 * Releases the program's lock.
-	 *
-	 * @param int $program_id Program ID.
-	 * @return void
-	 */
-	private function unlock( int $program_id ): void {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A lock, not data.
-		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->lock_name( $program_id ) ) );
-	}
-
-	/**
-	 * Lock name, unique per site and program.
-	 *
-	 * @param int $program_id Program ID.
-	 * @return string
-	 */
-	private function lock_name( int $program_id ): string {
-		global $wpdb;
-
-		return $wpdb->prefix . 'gp_award_' . $program_id;
 	}
 }

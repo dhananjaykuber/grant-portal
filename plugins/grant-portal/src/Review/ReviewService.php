@@ -11,6 +11,7 @@ namespace GrantPortal\Review;
 
 use GrantPortal\Applications\ApplicationRepository;
 use GrantPortal\Awards\AwardService;
+use GrantPortal\Database\Lock;
 use GrantPortal\Applications\ApplicationService;
 use GrantPortal\Applications\FormSchema;
 use GrantPortal\Domain\ApplicationStatus;
@@ -34,6 +35,11 @@ use WP_Error;
  * - award():          Award (managers): takes the amount from the program's budget.
  *                     Every status change is checked with ApplicationStatus::can_transition_to()
  *                     and recorded as a system note.
+ *
+ * Scores and decisions run under a lock on the application (Database\Lock):
+ * if two people act at the same moment, the second waits, re-reads the
+ * status, and is refused if the first already changed it. Such errors carry
+ * 'stale' => true, so the screen can reload the application.
  *
  * Errors are WP_Error with an HTTP status, ready for the REST API.
  */
@@ -82,6 +88,13 @@ final class ReviewService {
 	private readonly AwardService $awards;
 
 	/**
+	 * One change per application at a time.
+	 *
+	 * @var Lock
+	 */
+	private readonly Lock $lock;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ApplicationRepository $applications        Reads application data.
@@ -90,14 +103,16 @@ final class ReviewService {
 	 * @param NoteRepository        $notes               Internal notes.
 	 * @param FormSchema            $schema              Form steps and labels.
 	 * @param AwardService          $awards              Program budgets and awards.
+	 * @param Lock                  $lock                Database locks.
 	 */
-	public function __construct( ApplicationRepository $applications, ApplicationService $application_service, ScoreRepository $scores, NoteRepository $notes, FormSchema $schema, AwardService $awards ) {
+	public function __construct( ApplicationRepository $applications, ApplicationService $application_service, ScoreRepository $scores, NoteRepository $notes, FormSchema $schema, AwardService $awards, Lock $lock ) {
 		$this->applications        = $applications;
 		$this->application_service = $application_service;
 		$this->scores              = $scores;
 		$this->notes               = $notes;
 		$this->schema              = $schema;
 		$this->awards              = $awards;
+		$this->lock                = $lock;
 	}
 
 	/**
@@ -332,6 +347,18 @@ final class ReviewService {
 	 * @return array<string, mixed>|WP_Error The updated detail().
 	 */
 	public function save_score( int $user_id, int $application_id, array $input ): array|WP_Error {
+		return $this->locked( $application_id, fn() => $this->save_score_now( $user_id, $application_id, $input ) );
+	}
+
+	/**
+	 * Saves the scores (called while holding the application's lock).
+	 *
+	 * @param int                  $user_id        Reviewer's user ID.
+	 * @param int                  $application_id Application ID.
+	 * @param array<string, mixed> $input          Score per criterion.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private function save_score_now( int $user_id, int $application_id, array $input ): array|WP_Error {
 		$error = $this->check_reviewable( $application_id );
 
 		if ( null !== $error ) {
@@ -341,7 +368,14 @@ final class ReviewService {
 		$status = $this->applications->status( $application_id ) ?? ApplicationStatus::Submitted;
 
 		if ( ! $this->can_score( $status ) ) {
-			return new WP_Error( 'grant_portal_locked', __( 'Scores cannot be changed once a decision has been made.', 'grant-portal' ), array( 'status' => 409 ) );
+			return new WP_Error(
+				'grant_portal_locked',
+				__( 'Scores cannot be changed once a decision has been made.', 'grant-portal' ),
+				array(
+					'status' => 409,
+					'stale'  => true,
+				)
+			);
 		}
 
 		$rubric = Rubric::for_program( $this->applications->program_id( $application_id ) );
@@ -412,6 +446,19 @@ final class ReviewService {
 			return new WP_Error( 'grant_portal_use_award', __( 'Awards need an amount. Use the award endpoint.', 'grant-portal' ), array( 'status' => 400 ) );
 		}
 
+		return $this->locked( $application_id, fn() => $this->change_status_now( $user_id, $application_id, $action, $message ) );
+	}
+
+	/**
+	 * Changes the status (called while holding the application's lock).
+	 *
+	 * @param int    $user_id        Current user ID.
+	 * @param int    $application_id Application ID.
+	 * @param string $action         Key from actions().
+	 * @param string $message        Message to the applicant.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private function change_status_now( int $user_id, int $application_id, string $action, string $message ): array|WP_Error {
 		$checked = $this->check_action( $user_id, $application_id, $action );
 
 		if ( is_wp_error( $checked ) ) {
@@ -449,6 +496,19 @@ final class ReviewService {
 	 * @return array<string, mixed>|WP_Error The updated detail().
 	 */
 	public function award( int $user_id, int $application_id, int $amount, string $message = '' ): array|WP_Error {
+		return $this->locked( $application_id, fn() => $this->award_now( $user_id, $application_id, $amount, $message ) );
+	}
+
+	/**
+	 * Awards the application (called while holding the application's lock).
+	 *
+	 * @param int    $user_id        Current user ID.
+	 * @param int    $application_id Application ID.
+	 * @param int    $amount         Whole rupees.
+	 * @param string $message        Optional message to the applicant.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private function award_now( int $user_id, int $application_id, int $amount, string $message ): array|WP_Error {
 		$checked = $this->check_action( $user_id, $application_id, 'award' );
 
 		if ( is_wp_error( $checked ) ) {
@@ -476,6 +536,17 @@ final class ReviewService {
 		);
 
 		return $this->detail( $user_id, $application_id );
+	}
+
+	/**
+	 * Runs a change while holding the application's lock.
+	 *
+	 * @param int                                         $application_id Application ID.
+	 * @param callable(): (array<string, mixed>|WP_Error) $change         The change.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private function locked( int $application_id, callable $change ): array|WP_Error {
+		return $this->lock->run( 'application_' . $application_id, $change );
 	}
 
 	/**
@@ -510,8 +581,11 @@ final class ReviewService {
 			return new WP_Error(
 				'grant_portal_invalid_transition',
 				/* translators: 1: Current status, 2: Status it cannot move to. */
-				sprintf( __( 'A "%1$s" application cannot be moved to "%2$s".', 'grant-portal' ), $current->label(), $target->label() ),
-				array( 'status' => 409 )
+				sprintf( __( 'This application is now "%1$s", so it cannot be moved to "%2$s".', 'grant-portal' ), $current->label(), $target->label() ),
+				array(
+					'status' => 409,
+					'stale'  => true,
+				)
 			);
 		}
 

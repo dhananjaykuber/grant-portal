@@ -93,7 +93,12 @@ function BudgetSummary( { application } ) {
 	);
 }
 
-export default function StatusActions( { application, restPath, onChanged } ) {
+export default function StatusActions( {
+	application,
+	restPath,
+	onChanged,
+	onStale,
+} ) {
 	const [ pending, setPending ] = useState( null ); // Action whose dialog is open.
 	const [ message, setMessage ] = useState( '' );
 	const [ amount, setAmount ] = useState( '' );
@@ -143,12 +148,20 @@ export default function StatusActions( { application, restPath, onChanged } ) {
 				setPending( null );
 				setMessage( '' );
 			} )
-			.catch( ( response ) =>
+			.catch( ( response ) => {
+				// Someone else already decided: close the dialog and reload.
+				if ( response?.data?.stale ) {
+					setPending( null );
+					setMessage( '' );
+					onStale( response.message );
+					return;
+				}
+
 				setError(
 					response?.message ||
 						__( 'The status could not be changed.', 'grant-portal' )
-				)
-			)
+				);
+			} )
 			.finally( () => setIsSaving( false ) );
 	};
 
