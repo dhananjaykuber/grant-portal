@@ -12,10 +12,12 @@ import { Notice } from '@wordpress/components';
 import { DataViews } from '@wordpress/dataviews';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Icon, seen } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 
 import { SORTABLE } from './address';
 import StatusBadge from './StatusBadge';
+import { joinNames, useHeartbeat } from './presence';
 
 /**
  * How the table starts: newest submissions first, 20 per page.
@@ -66,9 +68,10 @@ function queryFromView( view ) {
  *
  * @param {Object[]} programs Program filter options from the server.
  * @param {Object[]} statuses Status filter options from the server.
+ * @param {Object}   viewers  Names of other people viewing, by application ID.
  * @return {Object[]} DataViews fields.
  */
-function buildFields( programs, statuses ) {
+function buildFields( programs, statuses, viewers ) {
 	return [
 		{
 			id: 'title',
@@ -79,6 +82,15 @@ function buildFields( programs, statuses ) {
 				<div className="gp-queue__title">
 					<strong>{ item.title }</strong>
 					<span>{ item.organisation || item.applicant }</span>
+					{ viewers[ item.id ] && (
+						<span
+							className="gp-queue__viewers"
+							title={ __( 'Viewing now', 'grant-portal' ) }
+						>
+							<Icon icon={ seen } size={ 16 } />
+							{ joinNames( viewers[ item.id ] ) }
+						</span>
+					) }
 				</div>
 			),
 		},
@@ -127,10 +139,22 @@ function buildFields( programs, statuses ) {
 			enableSorting: false,
 			getValue: ( { item } ) => item.status,
 			render: ( { item } ) => (
-				<StatusBadge
-					status={ item.status }
-					label={ item.status_label }
-				/>
+				<div className="gp-queue__status">
+					<StatusBadge
+						status={ item.status }
+						label={ item.status_label }
+					/>
+					{ item.status === 'gp_under_review' &&
+						item.review_started_by && (
+							<span className="gp-queue__muted">
+								{ sprintf(
+									/* translators: %s: Staff member who started the review. */
+									__( 'by %s', 'grant-portal' ),
+									item.review_started_by
+								) }
+							</span>
+						) }
+				</div>
 			),
 			elements: statuses,
 			filterBy: { operators: [ 'isAny' ] },
@@ -231,9 +255,16 @@ export default function Queue( { config, view, onChangeView, onOpen } ) {
 		}
 	}, [ isLoading, result.pages, view, onChangeView ] );
 
+	// Who else has each visible application open (from the heartbeat).
+	const [ viewers, setViewers ] = useState( {} );
+	useHeartbeat(
+		() => ( { queue: result.items.map( ( item ) => item.id ) } ),
+		( reply ) => setViewers( reply.queue || {} )
+	);
+
 	const fields = useMemo(
-		() => buildFields( result.programs, result.statuses ),
-		[ result.programs, result.statuses ]
+		() => buildFields( result.programs, result.statuses, viewers ),
+		[ result.programs, result.statuses, viewers ]
 	);
 
 	const allApplications = Object.values( result.counts ).reduce(

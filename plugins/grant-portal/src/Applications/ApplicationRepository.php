@@ -218,6 +218,55 @@ final class ApplicationRepository {
 	}
 
 	/**
+	 * Records who started the review, and when.
+	 *
+	 * @param int    $id      Application ID.
+	 * @param int    $user_id Staff member.
+	 * @param string $when    "Y-m-d H:i:s" (site time); now if empty.
+	 * @return void
+	 */
+	public function save_review_started( int $id, int $user_id, string $when = '' ): void {
+		update_post_meta( $id, ApplicationMeta::REVIEW_STARTED_BY, $user_id );
+		update_post_meta( $id, ApplicationMeta::REVIEW_STARTED_AT, '' !== $when ? $when : current_time( 'mysql' ) );
+	}
+
+	/**
+	 * Who started the review, and when (null if nobody has).
+	 *
+	 * @param int $id Application ID.
+	 * @return array{user_id: int, at: string}|null
+	 */
+	public function review_started( int $id ): ?array {
+		$user_id = absint( get_post_meta( $id, ApplicationMeta::REVIEW_STARTED_BY, true ) );
+
+		return $user_id ? array(
+			'user_id' => $user_id,
+			'at'      => (string) get_post_meta( $id, ApplicationMeta::REVIEW_STARTED_AT, true ),
+		) : null;
+	}
+
+	/**
+	 * Records who last changed the status.
+	 *
+	 * @param int $id      Application ID.
+	 * @param int $user_id Staff member.
+	 * @return void
+	 */
+	public function save_status_changed_by( int $id, int $user_id ): void {
+		update_post_meta( $id, ApplicationMeta::STATUS_CHANGED_BY, $user_id );
+	}
+
+	/**
+	 * Who last changed the status (0 if unknown, or the applicant submitted).
+	 *
+	 * @param int $id Application ID.
+	 * @return int User ID.
+	 */
+	public function status_changed_by( int $id ): int {
+		return absint( get_post_meta( $id, ApplicationMeta::STATUS_CHANGED_BY, true ) );
+	}
+
+	/**
 	 * Saves the amount awarded (a copy of the awards ledger row, for lists).
 	 *
 	 * @param int $id     Application ID.

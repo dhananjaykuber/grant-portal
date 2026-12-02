@@ -6,14 +6,17 @@
  * status returns the whole application again, so the screen always
  * shows what the server saved.
  *
- * If someone else changed the application while this screen was open,
- * the server refuses the action as "stale"; the screen then reloads the
- * application and says why (onStale()).
+ * If someone else changes the application while this screen is open:
+ * - the heartbeat (presence.js) notices the new status within ~15 seconds,
+ *   and the screen reloads and says who changed it;
+ * - if this user acts first, the server refuses the action as "stale",
+ *   and the screen reloads and says why.
+ * The heartbeat also shows who else is viewing the application.
  */
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Notice, Spinner } from '@wordpress/components';
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import Notes from './Notes';
 import Proposal from './Proposal';
@@ -21,11 +24,13 @@ import ScoreCard from './ScoreCard';
 import StatusActions from './StatusActions';
 import StatusBadge from './StatusBadge';
 import TeamScores from './TeamScores';
+import { joinNames, leave, useHeartbeat } from './presence';
 
 export default function Detail( { id, config, onBack } ) {
 	const [ application, setApplication ] = useState( null );
 	const [ error, setError ] = useState( '' );
 	const [ notice, setNotice ] = useState( '' );
+	const [ viewers, setViewers ] = useState( [] );
 	const isReloading = useRef( false );
 
 	// Loads the application again, with an optional explanation.
@@ -61,12 +66,56 @@ export default function Detail( { id, config, onBack } ) {
 			)
 		);
 
+	// Every 15 seconds: who else is here, and has the status changed?
+	useHeartbeat(
+		() => ( { viewing: id } ),
+		( reply ) => {
+			const live = reply.viewing;
+
+			if ( ! live || live.id !== id ) {
+				return;
+			}
+
+			setViewers( live.viewers || [] );
+
+			if ( application && live.status !== application.status ) {
+				reload(
+					live.changed_by_me
+						? ''
+						: sprintf(
+								/* translators: 1: Staff member, 2: New status. */
+								__(
+									'%1$s changed the status to "%2$s". The latest version is shown below.',
+									'grant-portal'
+								),
+								live.changed_by ||
+									__( 'Someone', 'grant-portal' ),
+								live.status_label
+							)
+				);
+			}
+		}
+	);
+
+	// Leaving (Back, another application, closing the tab): tell the others now.
+	useEffect( () => {
+		const onPageHide = () => leave( config.restPath, id );
+
+		window.addEventListener( 'pagehide', onPageHide );
+
+		return () => {
+			window.removeEventListener( 'pagehide', onPageHide );
+			leave( config.restPath, id );
+		};
+	}, [ id, config.restPath ] );
+
 	useEffect( () => {
 		let isCurrent = true;
 
 		setApplication( null );
 		setError( '' );
 		setNotice( '' );
+		setViewers( [] );
 
 		apiFetch( { path: `${ config.restPath }/${ id }` } )
 			.then( ( response ) => isCurrent && setApplication( response ) )
@@ -121,6 +170,25 @@ export default function Detail( { id, config, onBack } ) {
 			{ notice && (
 				<Notice status="warning" onRemove={ () => setNotice( '' ) }>
 					{ notice }
+				</Notice>
+			) }
+
+			{ viewers.length > 0 && (
+				<Notice
+					status="info"
+					isDismissible={ false }
+					className="gp-viewers"
+				>
+					{ sprintf(
+						/* translators: %s: Names, e.g. "Asha" or "Asha and Ravi". */
+						_n(
+							'%s is also viewing this application.',
+							'%s are also viewing this application.',
+							viewers.length,
+							'grant-portal'
+						),
+						joinNames( viewers )
+					) }
 				</Notice>
 			) }
 

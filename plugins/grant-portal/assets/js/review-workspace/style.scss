@@ -560,3 +560,35 @@ $gp-accent: var(--wp-admin-theme-color, #3858e9);
 .gp-detail > .components-notice {
 	margin: 0 0 16px;
 }
+
+// Live presence: who else is viewing.
+.gp-queue__viewers {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	margin-top: 2px;
+	color: var(--wp-admin-theme-color, #3858e9) !important;
+
+	svg {
+		fill: currentcolor;
+	}
+}
+
+.gp-queue__status {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	align-items: flex-start;
+
+	.gp-queue__muted {
+		font-size: 12px;
+	}
+}
+
+.gp-started {
+	margin: -4px 0 12px;
+}
+
+.gp-detail > .gp-viewers {
+	margin: 0 0 16px;
+}

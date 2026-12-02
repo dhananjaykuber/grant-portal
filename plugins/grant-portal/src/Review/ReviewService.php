@@ -222,28 +222,30 @@ final class ReviewService {
 		$submitted  = $this->applications->submitted_at( $id );
 		$average    = $this->applications->review_average( $id );
 		$awarded    = $this->applications->awarded_amount( $id );
+		$started    = $this->applications->review_started( $id );
 
 		return array(
-			'id'           => $id,
-			'title'        => $this->title( $id ),
-			'organisation' => (string) get_post_meta( $id, ApplicationMeta::key( 'org_name' ), true ),
-			'applicant'    => $this->user_name( $this->applications->applicant_id( $id ) ),
-			'program'      => array(
+			'id'                => $id,
+			'title'             => $this->title( $id ),
+			'organisation'      => (string) get_post_meta( $id, ApplicationMeta::key( 'org_name' ), true ),
+			'applicant'         => $this->user_name( $this->applications->applicant_id( $id ) ),
+			'program'           => array(
 				'id'    => $program_id,
 				'title' => get_the_title( $program_id ),
 			),
-			'requested'    => array(
+			'requested'         => array(
 				'amount'    => $requested->amount(),
 				'formatted' => $requested->format(),
 			),
-			'submitted'    => array(
+			'submitted'         => array(
 				'date'      => $submitted,
 				'formatted' => $this->format_date( $submitted, false ),
 			),
-			'status'       => $status->value,
-			'status_label' => $status->label(),
-			'awarded'      => $awarded > 0 ? ( new Money( $awarded ) )->format() : null,
-			'score'        => array(
+			'status'            => $status->value,
+			'status_label'      => $status->label(),
+			'awarded'           => $awarded > 0 ? ( new Money( $awarded ) )->format() : null,
+			'review_started_by' => null === $started ? null : $this->user_name( $started['user_id'] ),
+			'score'             => array(
 				'average' => $average['average'],
 				'count'   => $average['count'],
 				'mine'    => $mine,
@@ -299,6 +301,7 @@ final class ReviewService {
 		$reviews    = $this->reviews( $application_id );
 		$mine       = $this->my_review( $application_id, $user_id );
 		$award      = $this->awards->award_for( $application_id );
+		$started    = $this->applications->review_started( $application_id );
 
 		return array(
 			'id'               => $application_id,
@@ -325,6 +328,10 @@ final class ReviewService {
 				'date'      => $this->format_date( $award['created_at'] ),
 			),
 			'budget'           => $this->awards->budget( $program_id )->to_array(),
+			'review_started'   => null === $started ? null : array(
+				'by'   => $this->user_name( $started['user_id'] ),
+				'date' => $this->format_date( $started['at'] ),
+			),
 			'steps'            => $this->steps(),
 			'values'           => $this->application_service->to_array( $application_id )['values'],
 			'feedback'         => $this->applications->feedback( $application_id ),
@@ -608,6 +615,11 @@ final class ReviewService {
 		$target = $definition['status'];
 
 		$this->applications->set_status( $application_id, $target );
+		$this->applications->save_status_changed_by( $application_id, $user_id );
+
+		if ( ApplicationStatus::UnderReview === $target ) {
+			$this->applications->save_review_started( $application_id, $user_id );
+		}
 
 		if ( 'none' !== $definition['message'] ) {
 			$this->applications->save_feedback( $application_id, $message );
@@ -664,6 +676,9 @@ final class ReviewService {
 	 */
 	public function note_submitted( int $application_id ): void {
 		$this->notes->add( $application_id, 0, __( 'The applicant submitted the application.', 'grant-portal' ), true );
+
+		// The applicant changed the status, not staff.
+		$this->applications->save_status_changed_by( $application_id, 0 );
 	}
 
 	/**

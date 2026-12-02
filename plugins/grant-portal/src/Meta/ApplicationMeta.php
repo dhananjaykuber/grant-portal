@@ -83,6 +83,28 @@ final class ApplicationMeta {
 	public const AWARDED_AMOUNT = '_gp_awarded_amount';
 
 	/**
+	 * Staff member who started the review (user ID), and when.
+	 *
+	 * @var string
+	 */
+	public const REVIEW_STARTED_BY = '_gp_review_started_by';
+
+	/**
+	 * When the review was started ("Y-m-d H:i:s", site time).
+	 *
+	 * @var string
+	 */
+	public const REVIEW_STARTED_AT = '_gp_review_started_at';
+
+	/**
+	 * Staff member who last changed the status (user ID), so open screens
+	 * can say who made the change.
+	 *
+	 * @var string
+	 */
+	public const STATUS_CHANGED_BY = '_gp_status_changed_by';
+
+	/**
 	 * Form fields.
 	 *
 	 * @var FormSchema
@@ -130,6 +152,9 @@ final class ApplicationMeta {
 		$this->register_key( self::AVERAGE_SCORE, 'number', __( 'Average review score, out of 100.', 'grant-portal' ) );
 		$this->register_key( self::REVIEW_COUNT, 'integer', __( 'Number of reviews.', 'grant-portal' ) );
 		$this->register_key( self::AWARDED_AMOUNT, 'integer', __( 'Amount awarded, in rupees.', 'grant-portal' ) );
+		$this->register_key( self::REVIEW_STARTED_BY, 'integer', __( 'Staff member who started the review.', 'grant-portal' ) );
+		$this->register_key( self::REVIEW_STARTED_AT, 'string', __( 'When the review was started.', 'grant-portal' ) );
+		$this->register_key( self::STATUS_CHANGED_BY, 'integer', __( 'Staff member who last changed the status.', 'grant-portal' ) );
 
 		foreach ( $this->schema->fields() as $name => $field ) {
 			$this->register_key( self::key( $name ), $this->meta_type( (string) $field['type'] ), (string) $field['label'] );

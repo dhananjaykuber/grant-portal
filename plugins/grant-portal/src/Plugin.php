@@ -130,6 +130,9 @@ final class Plugin {
 		$review_service->register();
 		( new Rest\ReviewEndpoint( $review_service ) )->register();
 
+		// Live updates in the workspace: who is viewing, and status changes.
+		( new Review\Presence( $application_repository ) )->register();
+
 		// Emails applicants about decisions (award, changes needed, declined).
 		( new Notifications\DecisionEmails( $application_repository ) )->register();
 

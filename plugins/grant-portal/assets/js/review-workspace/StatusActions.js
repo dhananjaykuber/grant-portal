@@ -201,6 +201,17 @@ export default function StatusActions( {
 				/>
 			</p>
 
+			{ application.review_started && (
+				<p className="gp-panel__hint gp-started">
+					{ sprintf(
+						/* translators: 1: Staff member, 2: Date. */
+						__( 'Review started by %1$s · %2$s', 'grant-portal' ),
+						application.review_started.by,
+						application.review_started.date
+					) }
+				</p>
+			) }
+
 			{ application.award && (
 				<div className="gp-award">
 					<span>{ __( 'Amount awarded', 'grant-portal' ) }</span>

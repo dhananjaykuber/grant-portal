@@ -105,6 +105,9 @@ final class ReviewPage {
 		wp_enqueue_style( 'wp-components' );
 		$this->assets->enqueue_style( self::ASSET, array( 'wp-components' ) );
 		$this->assets->enqueue_script( self::ASSET );
+
+		// Live updates (who else is viewing, status changes): Review\Presence.
+		wp_enqueue_script( 'heartbeat' );
 	}
 
 	/**
