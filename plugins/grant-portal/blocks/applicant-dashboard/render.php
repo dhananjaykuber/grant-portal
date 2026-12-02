@@ -117,6 +117,13 @@ $grant_portal_first_name   = $grant_portal_user->first_name ? $grant_portal_user
 						<?php endif; ?>
 					</dl>
 
+					<?php if ( '' !== $grant_portal_app['feedback'] ) : ?>
+						<div class="gp-dash__feedback">
+							<strong><?php esc_html_e( 'Message from the review team', 'grant-portal' ); ?></strong>
+							<p><?php echo nl2br( esc_html( $grant_portal_app['feedback'] ) ); ?></p>
+						</div>
+					<?php endif; ?>
+
 					<?php if ( $grant_portal_app['missed'] ) : ?>
 						<p class="gp-dash__note"><?php esc_html_e( 'The deadline passed before this application was submitted.', 'grant-portal' ); ?></p>
 					<?php endif; ?>

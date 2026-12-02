@@ -868,6 +868,15 @@ function initApplication( wrapper ) {
 			application = app;
 			loading.hidden = true;
 
+			// What the review team asked to change (or why it was declined).
+			if ( app.feedback ) {
+				const feedback = wrapper.querySelector( '.gp-apply__feedback' );
+				feedback.querySelector(
+					'.gp-apply__feedback-text'
+				).textContent = app.feedback;
+				feedback.hidden = false;
+			}
+
 			if ( ! app.editable ) {
 				showLocked( app );
 				return;

@@ -133,6 +133,18 @@ $statuses: (
 		}
 	}
 
+	// Message from staff (what to change, or why it was declined).
+	.gp-dash__feedback {
+		padding: 12px 16px;
+		border-left: 4px solid $accent;
+		border-radius: 4px;
+		background: color-mix(in srgb, #{$accent} 12%, transparent);
+
+		p {
+			margin: 4px 0 0;
+		}
+	}
+
 	.gp-dash__note {
 		margin: 0;
 		padding: 10px 14px;

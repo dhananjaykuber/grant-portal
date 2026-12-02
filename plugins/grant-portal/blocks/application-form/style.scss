@@ -65,6 +65,20 @@ $error: #b42318;
 		font-size: var(--wp--preset--font-size--small, 15px);
 	}
 
+	// Message from staff (what to change, or why it was declined).
+	.gp-apply__feedback {
+		margin-bottom: 24px;
+		padding: 12px 16px;
+		border-left: 4px solid var(--wp--preset--color--accent, #e9a23b);
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--wp--preset--color--accent, #e9a23b) 12%, transparent);
+
+		p {
+			margin: 4px 0 0;
+			white-space: pre-line;
+		}
+	}
+
 	.gp-apply__loading {
 		color: $muted;
 	}

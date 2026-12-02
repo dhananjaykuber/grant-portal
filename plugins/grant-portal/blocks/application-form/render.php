@@ -263,6 +263,12 @@ $grant_portal_field = static function ( string $name, array $field ) use ( $gran
 	<?php // Message for the whole form (errors, "Draft saved"), filled in by view.js. ?>
 	<p class="gp-form__notice" role="alert" hidden></p>
 
+	<?php // Message from the review team (Needs revision / Declined), filled in by view.js. ?>
+	<div class="gp-apply__feedback" hidden>
+		<strong><?php esc_html_e( 'Message from the review team', 'grant-portal' ); ?></strong>
+		<p class="gp-apply__feedback-text"></p>
+	</div>
+
 	<p class="gp-apply__loading"><?php esc_html_e( 'Loading your application…', 'grant-portal' ); ?></p>
 
 	<?php // Shown instead of the form once the application is submitted. ?>
