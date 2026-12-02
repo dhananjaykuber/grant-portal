@@ -73,7 +73,7 @@ $grant_portal_deadline  = Deadline::from_meta( (string) get_post_meta( $grant_po
 
 // Field rules for the live checks in view.js (same rules the server uses).
 $grant_portal_js_fields = array_map(
-	static fn( array $field ): array => array_intersect_key( $field, array_flip( array( 'step', 'type', 'label', 'required', 'max_length', 'min', 'max', 'options', 'max_lines' ) ) ),
+	static fn( array $field ): array => array_intersect_key( $field, array_flip( array( 'step', 'type', 'label', 'required', 'max_length', 'min', 'max', 'options', 'max_lines', 'accept', 'max_size' ) ) ),
 	$grant_portal_schema->fields()
 );
 
@@ -97,6 +97,46 @@ $grant_portal_field = static function ( string $name, array $field ) use ( $gran
 				<input id="<?php echo esc_attr( $id ); ?>" type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1">
 				<?php echo esc_html( (string) $field['label'] ); ?>
 			</label>
+
+		<?php elseif ( 'file' === $type ) : ?>
+			<?php
+			$accept = array_map( static fn( string $extension ): string => '.' . $extension, (array) $field['accept'] );
+			?>
+			<span class="gp-form__label" id="<?php echo esc_attr( $id ); ?>-label"><?php echo esc_html( (string) $field['label'] ) . $optional; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $optional is built from escaped parts above. ?></span>
+
+			<div class="gp-upload">
+				<?php // No file yet: choose one. ?>
+				<div class="gp-upload__empty">
+					<input
+						class="gp-upload__input"
+						id="<?php echo esc_attr( $id ); ?>"
+						type="file"
+						name="<?php echo esc_attr( $name ); ?>"
+						accept="<?php echo esc_attr( implode( ',', $accept ) ); ?>"
+						aria-labelledby="<?php echo esc_attr( $id ); ?>-label"
+						<?php echo $help ? 'aria-describedby="' . esc_attr( $id ) . '-help"' : ''; ?>
+					>
+					<label class="gp-upload__choose" for="<?php echo esc_attr( $id ); ?>"><?php esc_html_e( 'Choose file', 'grant-portal' ); ?></label>
+					<span class="gp-upload__hint">
+						<?php
+						/* translators: %s: Maximum file size, e.g. "5 MB". */
+						echo esc_html( sprintf( __( 'PDF, JPG or PNG, up to %s', 'grant-portal' ), size_format( (int) $field['max_size'] ) ) );
+						?>
+					</span>
+				</div>
+
+				<?php // A file is uploaded: show it, with View and Remove. ?>
+				<div class="gp-upload__file" hidden>
+					<span class="gp-upload__icon" aria-hidden="true">📄</span>
+					<span class="gp-upload__details">
+						<a class="gp-upload__name" href="#" target="_blank" rel="noopener"></a>
+						<span class="gp-upload__meta"></span>
+					</span>
+					<button type="button" class="gp-upload__remove"><?php esc_html_e( 'Remove', 'grant-portal' ); ?></button>
+				</div>
+
+				<p class="gp-upload__status" aria-live="polite" hidden></p>
+			</div>
 
 		<?php elseif ( 'budget' === $type ) : ?>
 			<span class="gp-form__label" id="<?php echo esc_attr( $id ); ?>-label"><?php echo esc_html( (string) $field['label'] ); ?></span>
@@ -251,7 +291,7 @@ $grant_portal_field = static function ( string $name, array $field ) use ( $gran
 				<h2 class="gp-apply__panel-title"><?php echo esc_html( $grant_portal_definition['label'] ); ?></h2>
 
 				<?php if ( 'documents' === $grant_portal_step ) : ?>
-					<p class="gp-form__notice is-info"><?php esc_html_e( 'Document uploads are coming soon. You can continue to the next step.', 'grant-portal' ); ?></p>
+					<p class="gp-form__help"><?php esc_html_e( 'Files are stored privately: only you and our review team can open them. Each file is saved as soon as you choose it.', 'grant-portal' ); ?></p>
 				<?php endif; ?>
 
 				<?php if ( 'review' === $grant_portal_step ) : ?>

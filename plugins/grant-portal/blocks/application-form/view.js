@@ -5,9 +5,12 @@
  * 2. Fills in saved values and shows step 1.
  * 3. "Save and continue" / "Save draft" save the current step:
  *                                              PATCH /applications/{id} { values }
- * 4. "Submit application" sends every field:   POST  /applications/{id}/submit
+ * 4. Documents upload as soon as they are chosen:
+ *                                              POST   /applications/{id}/documents/{field}
+ *                                              DELETE /applications/{id}/documents/{field}
+ * 5. "Submit application" sends every field:   POST  /applications/{id}/submit
  *    Errors from the server are shown under each field, on the right step.
- * 5. Once submitted, shows a read-only summary instead of the form.
+ * 6. Once submitted, shows a read-only summary instead of the form.
  *
  * Field rules come from the server (data-fields, built from FormSchema),
  * so the live checks here match the server's checks.
@@ -39,6 +42,17 @@ const formatRupees = ( amount ) => rupees.format( amount || 0 );
 const today = () => new Date().toISOString().slice( 0, 10 );
 
 /**
+ * File size for people: 845 KB, 2.4 MB.
+ *
+ * @param {number} bytes Size in bytes.
+ * @return {string} Size.
+ */
+const formatBytes = ( bytes ) =>
+	bytes < 1024 * 1024
+		? `${ Math.max( 1, Math.round( bytes / 1024 ) ) } KB`
+		: `${ ( bytes / ( 1024 * 1024 ) ).toFixed( 1 ) } MB`;
+
+/**
  * Whether a value counts as not filled in.
  *
  * @param {string}                         type  Field type.
@@ -53,6 +67,8 @@ function isEmpty( type, value ) {
 			return ! Array.isArray( value ) || value.length === 0;
 		case 'number':
 			return value === '' || Number( value ) === 0;
+		case 'file':
+			return ! value;
 		default:
 			return String( value ).trim() === '';
 	}
@@ -72,6 +88,8 @@ function requiredMessage( type ) {
 			return __( 'Please tick this box to confirm.', 'grant-portal' );
 		case 'budget':
 			return __( 'Please add at least one budget line.', 'grant-portal' );
+		case 'file':
+			return __( 'Please upload this document.', 'grant-portal' );
 		default:
 			return __( 'This field is required.', 'grant-portal' );
 	}
@@ -228,12 +246,19 @@ function initApplication( wrapper ) {
 	let current = 0;
 	let dirty = false;
 
+	// Uploaded documents, by field name: { name, size, url, … } or null.
+	const documents = {};
+
 	const fieldElement = ( name ) =>
 		form.querySelector( `[data-field="${ name }"]` );
 	const namesInStep = ( step ) =>
 		Object.keys( fields ).filter(
 			( name ) => fields[ name ].step === step
 		);
+
+	// Fields saved with "Save" / "Submit" (documents are saved on upload).
+	const savedNames = ( names ) =>
+		names.filter( ( name ) => fields[ name ].type !== 'file' );
 
 	/* ---------- Budget lines ---------- */
 
@@ -303,6 +328,123 @@ function initApplication( wrapper ) {
 
 	rows.addEventListener( 'input', updateTotal );
 
+	/* ---------- Documents ---------- */
+
+	function setUploadStatus( name, message ) {
+		const status =
+			fieldElement( name ).querySelector( '.gp-upload__status' );
+		status.textContent = message;
+		status.hidden = ! message;
+	}
+
+	function renderDocument( name, document ) {
+		const element = fieldElement( name );
+
+		documents[ name ] = document || null;
+		element.querySelector( '.gp-upload__empty' ).hidden =
+			Boolean( document );
+		element.querySelector( '.gp-upload__file' ).hidden = ! document;
+
+		if ( document ) {
+			const link = element.querySelector( '.gp-upload__name' );
+			link.textContent = document.name;
+			link.href = document.url;
+			element.querySelector( '.gp-upload__meta' ).textContent =
+				formatBytes( document.size );
+		}
+	}
+
+	async function uploadDocument( input ) {
+		const name = input.name;
+		const field = fields[ name ];
+		const file = input.files[ 0 ];
+		const extension = file.name.split( '.' ).pop().toLowerCase();
+
+		setNotice( notice, '' );
+		setFieldError( form, name, '' );
+
+		// Same checks as the server, so problems show at once.
+		if ( ! field.accept.includes( extension ) ) {
+			setFieldError(
+				form,
+				name,
+				__( 'Please upload a PDF, JPG or PNG file.', 'grant-portal' )
+			);
+			input.value = '';
+			return;
+		}
+
+		if ( file.size > field.max_size ) {
+			setFieldError(
+				form,
+				name,
+				sprintf(
+					/* translators: %s: Maximum file size, e.g. "5.0 MB". */
+					__(
+						'This file is too large. The limit is %s.',
+						'grant-portal'
+					),
+					formatBytes( field.max_size )
+				)
+			);
+			input.value = '';
+			return;
+		}
+
+		const body = new window.FormData();
+		body.append( 'file', file );
+		setUploadStatus( name, __( 'Uploading…', 'grant-portal' ) );
+
+		try {
+			renderDocument(
+				name,
+				await apiFetch( {
+					path: `${ path }/${ application.id }/documents/${ name }`,
+					method: 'POST',
+					body,
+				} )
+			);
+		} catch ( error ) {
+			handleError( error );
+		} finally {
+			setUploadStatus( name, '' );
+			input.value = '';
+		}
+	}
+
+	async function removeDocument( name ) {
+		setUploadStatus( name, __( 'Removing…', 'grant-portal' ) );
+
+		try {
+			await apiFetch( {
+				path: `${ path }/${ application.id }/documents/${ name }`,
+				method: 'DELETE',
+			} );
+			renderDocument( name, null );
+		} catch ( error ) {
+			handleError( error );
+		} finally {
+			setUploadStatus( name, '' );
+		}
+	}
+
+	form.addEventListener( 'change', ( event ) => {
+		if (
+			event.target.classList.contains( 'gp-upload__input' ) &&
+			event.target.files.length
+		) {
+			uploadDocument( event.target );
+		}
+	} );
+
+	form.addEventListener( 'click', ( event ) => {
+		const remove = event.target.closest( '.gp-upload__remove' );
+
+		if ( remove ) {
+			removeDocument( remove.closest( '[data-field]' ).dataset.field );
+		}
+	} );
+
 	/* ---------- Reading and writing values ---------- */
 
 	function readValue( name ) {
@@ -310,6 +452,10 @@ function initApplication( wrapper ) {
 
 		if ( field.type === 'budget' ) {
 			return readBudget();
+		}
+
+		if ( field.type === 'file' ) {
+			return documents[ name ] || null;
 		}
 
 		const input = fieldElement( name ).querySelector(
@@ -340,6 +486,11 @@ function initApplication( wrapper ) {
 			const field = fields[ name ];
 
 			if ( ! field ) {
+				return;
+			}
+
+			if ( field.type === 'file' ) {
+				renderDocument( name, value );
 				return;
 			}
 
@@ -407,6 +558,8 @@ function initApplication( wrapper ) {
 				return field.options[ value ] || '';
 			case 'number':
 				return Number( value ) ? String( value ) : '';
+			case 'file':
+				return value?.name || '';
 			case 'budget':
 				return value.length
 					? value
@@ -609,7 +762,7 @@ function initApplication( wrapper ) {
 			application = await apiFetch( {
 				path: `${ path }/${ application.id }`,
 				method: 'PATCH',
-				data: { values: readValues( names ) },
+				data: { values: readValues( savedNames( names ) ) },
 			} );
 			dirty = false;
 			saved.textContent = sprintf(
@@ -650,7 +803,9 @@ function initApplication( wrapper ) {
 			application = await apiFetch( {
 				path: `${ path }/${ application.id }/submit`,
 				method: 'POST',
-				data: { values: readValues( Object.keys( fields ) ) },
+				data: {
+					values: readValues( savedNames( Object.keys( fields ) ) ),
+				},
 			} );
 			dirty = false;
 			showLocked( application );
@@ -671,6 +826,11 @@ function initApplication( wrapper ) {
 	/* ---------- Live feedback ---------- */
 
 	form.addEventListener( 'input', ( event ) => {
+		// Documents save themselves on upload: nothing unsaved.
+		if ( event.target.type === 'file' ) {
+			return;
+		}
+
 		dirty = true;
 
 		if ( event.target.tagName === 'TEXTAREA' ) {

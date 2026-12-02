@@ -238,6 +238,106 @@ $error: #b42318;
 		color: $muted;
 	}
 
+	// Document upload: dashed box with "Choose file" until a file is uploaded,
+	// then the file's name (link), size and a Remove button.
+	.gp-upload__empty,
+	.gp-upload__file {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		padding: 16px;
+		border-radius: 12px;
+	}
+
+	.gp-upload__empty {
+		border: 2px dashed color-mix(in srgb, #{$contrast} 25%, #{$base});
+		background: $surface;
+	}
+
+	.gp-upload__file {
+		border: 1px solid $border;
+		background: $base;
+	}
+
+	// The real file input is hidden; its label is the visible button.
+	.gp-upload__input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.gp-upload__choose {
+		padding: 8px 16px;
+		border: 2px solid $primary;
+		border-radius: 8px;
+		background: $base;
+		color: $primary;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover {
+			background: $primary;
+			color: $base;
+		}
+	}
+
+	// Keyboard focus on the hidden input shows on its button.
+	.gp-upload__input:focus-visible + .gp-upload__choose {
+		outline: 2px solid $primary;
+		outline-offset: 2px;
+	}
+
+	.gp-upload__hint,
+	.gp-upload__meta {
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		color: $muted;
+	}
+
+	.gp-upload__icon {
+		font-size: 24px;
+		line-height: 1;
+	}
+
+	.gp-upload__details {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.gp-upload__name {
+		overflow: hidden;
+		color: $primary;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gp-upload__remove {
+		padding: 6px 12px;
+		border: 1px solid $border;
+		border-radius: 8px;
+		background: $base;
+		color: $muted;
+		font: inherit;
+		font-size: var(--wp--preset--font-size--small, 15px);
+		cursor: pointer;
+
+		&:hover {
+			border-color: $error;
+			color: $error;
+		}
+	}
+
+	.gp-upload__status {
+		margin: 8px 0 0;
+		font-size: var(--wp--preset--font-size--x-small, 13px);
+		color: $muted;
+	}
+
 	// Review summary.
 	.gp-review {
 		display: grid;
