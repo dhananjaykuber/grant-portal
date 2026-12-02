@@ -12,13 +12,21 @@
  *   is built to build/blocks/{name}/ (index.js, index.css, block.json,
  *   render.php, and view.js for front-end behaviour if the block has one),
  *   ready for register_block_type().
+ * - Script modules: a block whose block.json has "viewScriptModule" gets its
+ *   view.js built as an ES module (for the Interactivity API) by a second
+ *   config; all other view.js files stay classic scripts.
  * - Production optimisations: minified JS and CSS, comments and
  *   console.* calls removed, no empty JS files for SCSS entries.
  */
 const fs = require( 'fs' );
 const path = require( 'path' );
 const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
-const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
+// Ask @wordpress/scripts for both configs: [ classic scripts, script modules ].
+process.env.WP_EXPERIMENTAL_MODULES = 'true';
+const [
+	defaultConfig,
+	defaultModuleConfig,
+] = require( '@wordpress/scripts/config/webpack.config' );
 const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 const RemoveEmptyScriptsPlugin = require( 'webpack-remove-empty-scripts' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
@@ -91,12 +99,28 @@ const getEntries = ( folder, extension, outputDir ) => {
 };
 
 /**
+ * Whether a block's view.js is a script module (block.json "viewScriptModule").
+ *
+ * @param {string} dir  Blocks folder.
+ * @param {string} name Block folder name.
+ * @return {boolean} True for script modules.
+ */
+const hasViewModule = ( dir, name ) =>
+	Boolean(
+		JSON.parse(
+			fs.readFileSync( path.join( dir, name, 'block.json' ), 'utf8' )
+		).viewScriptModule
+	);
+
+/**
  * Builds the webpack entries for each block: blocks/{name}/index.js (editor)
  * and, when present, blocks/{name}/view.js (front end).
  *
+ * @param {string} kind "script" for classic scripts, "module" for view.js
+ *                      files that are script modules.
  * @return {Object} Entries, e.g. { 'blocks/program-deadline/index': './blocks/program-deadline/index.js' }.
  */
-const getBlockEntries = () => {
+const getBlockEntries = ( kind = 'script' ) => {
 	const dir = path.resolve( __dirname, 'blocks' );
 
 	if ( ! fs.existsSync( dir ) ) {
@@ -109,7 +133,13 @@ const getBlockEntries = () => {
 			fs.existsSync( path.join( dir, name, 'block.json' ) )
 		)
 		.reduce( ( entries, name ) => {
-			[ 'index', 'view' ].forEach( ( file ) => {
+			const isModule = hasViewModule( dir, name );
+			const files =
+				kind === 'module'
+					? [ isModule && 'view' ]
+					: [ 'index', ! isModule && 'view' ];
+
+			files.filter( Boolean ).forEach( ( file ) => {
 				const source = path.join( dir, name, `${ file }.js` );
 
 				if ( fs.existsSync( source ) ) {
@@ -120,7 +150,7 @@ const getBlockEntries = () => {
 		}, {} );
 };
 
-module.exports = {
+const scriptConfig = {
 	...defaultConfig,
 
 	entry: {
@@ -146,7 +176,13 @@ module.exports = {
 	output: {
 		...defaultConfig.output,
 		path: path.resolve( __dirname, 'build' ),
-		clean: true,
+		// Clean old files, but not the script modules built by moduleConfig.
+		clean: {
+			keep: ( asset ) =>
+				Object.keys( getBlockEntries( 'module' ) ).some( ( entry ) =>
+					asset.startsWith( entry )
+				),
+		},
 	},
 
 	plugins: [
@@ -226,3 +262,23 @@ module.exports = {
 		hints: isProduction ? 'warning' : false,
 	},
 };
+
+/**
+ * Script modules (ES modules) for blocks using the Interactivity API.
+ * Same output folder; WordPress loads them through its import map.
+ */
+const moduleConfig = {
+	...defaultModuleConfig,
+	entry: getBlockEntries( 'module' ),
+	output: {
+		...defaultModuleConfig.output,
+		path: path.resolve( __dirname, 'build' ),
+		clean: false,
+	},
+	devtool: isProduction ? false : 'source-map',
+	performance: {
+		hints: isProduction ? 'warning' : false,
+	},
+};
+
+module.exports = [ scriptConfig, moduleConfig ];
