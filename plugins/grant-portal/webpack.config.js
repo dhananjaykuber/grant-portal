@@ -129,6 +129,20 @@ module.exports = {
 		...getBlockEntries(),
 	},
 
+	module: {
+		...defaultConfig.module,
+		rules: [
+			...defaultConfig.module.rules,
+			// Stylesheets always have side effects. Some packages (e.g.
+			// @wordpress/dataviews) say "sideEffects": false, which would make
+			// webpack silently drop their imported CSS.
+			{
+				test: /\.(sc|sa|c)ss$/,
+				sideEffects: true,
+			},
+		],
+	},
+
 	output: {
 		...defaultConfig.output,
 		path: path.resolve( __dirname, 'build' ),

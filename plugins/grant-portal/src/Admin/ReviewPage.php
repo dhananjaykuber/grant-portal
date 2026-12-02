@@ -9,14 +9,17 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Admin;
 
+use GrantPortal\Core\Assets;
 use GrantPortal\PostTypes\Application;
+use GrantPortal\Rest\RegistrationEndpoint;
+use GrantPortal\Rest\ReviewEndpoint;
 use GrantPortal\Users\Roles;
 
 /**
  * The reviewer workspace, under the Applications menu.
  *
- * For now this is a placeholder; the real workspace (reading proposals,
- * scoring, notes) is built in a later step.
+ * The page itself is an empty container; the React app built from
+ * assets/js/review-workspace.js fills it in and talks to Rest\ReviewEndpoint.
  *
  * It also fixes a WordPress limitation: when a menu has only one item,
  * WordPress blocks it for users who cannot edit blog posts (reviewers,
@@ -32,12 +35,44 @@ final class ReviewPage {
 	public const SLUG = 'gp-review';
 
 	/**
+	 * Built script and stylesheet name: build/js|css/review-workspace.*.
+	 *
+	 * @var string
+	 */
+	private const ASSET = 'review-workspace';
+
+	/**
+	 * Loads built scripts and styles.
+	 *
+	 * @var Assets
+	 */
+	private readonly Assets $assets;
+
+	/**
+	 * The page's hook name, set when the page is added. Used to load
+	 * the workspace's files on this page only.
+	 *
+	 * @var string
+	 */
+	private string $hook_suffix = '';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Assets $assets Loads built scripts and styles.
+	 */
+	public function __construct( Assets $assets ) {
+		$this->assets = $assets;
+	}
+
+	/**
 	 * Hooks the page into the admin menu.
 	 *
 	 * @return void
 	 */
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 	}
 
 	/**
@@ -46,7 +81,7 @@ final class ReviewPage {
 	 * @return void
 	 */
 	public function add_page(): void {
-		add_submenu_page(
+		$this->hook_suffix = (string) add_submenu_page(
 			'edit.php?post_type=' . Application::POST_TYPE,
 			__( 'Review Applications', 'grant-portal' ),
 			__( 'Review', 'grant-portal' ),
@@ -57,15 +92,36 @@ final class ReviewPage {
 	}
 
 	/**
-	 * Outputs the page.
+	 * Loads the workspace app and WordPress's component styles, on this page only.
+	 *
+	 * @param string $hook_suffix Current admin page's hook name.
+	 * @return void
+	 */
+	public function enqueue( string $hook_suffix ): void {
+		if ( '' === $this->hook_suffix || $hook_suffix !== $this->hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_style( 'wp-components' );
+		$this->assets->enqueue_style( self::ASSET, array( 'wp-components' ) );
+		$this->assets->enqueue_script( self::ASSET );
+	}
+
+	/**
+	 * Outputs the container the React app fills in.
 	 *
 	 * @return void
 	 */
 	public function render(): void {
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Review Applications', 'grant-portal' ); ?></h1>
-			<p><?php esc_html_e( 'The review workspace is coming soon. Here you will read proposals, score them against the rubric and leave internal notes.', 'grant-portal' ); ?></p>
+			<div
+				id="gp-review-workspace"
+				data-rest-path="<?php echo esc_attr( RegistrationEndpoint::NAMESPACE . ReviewEndpoint::ROUTE ); ?>"
+				data-can-decide="<?php echo current_user_can( Roles::CAP_AWARD ) ? '1' : '0'; ?>"
+			>
+				<p><?php esc_html_e( 'Loading the review workspace…', 'grant-portal' ); ?></p>
+			</div>
 		</div>
 		<?php
 	}

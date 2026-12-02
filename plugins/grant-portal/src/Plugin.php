@@ -133,7 +133,7 @@ final class Plugin {
 		( new Applications\DashboardPage() )->register();
 
 		// Admin pages.
-		( new Admin\ReviewPage() )->register();
+		( new Admin\ReviewPage( $assets ) )->register();
 
 		/**
 		 * Fires after Grant Portal has booted.
