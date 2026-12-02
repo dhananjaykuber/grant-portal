@@ -1,6 +1,6 @@
 {
 	"name": "grant-portal-theme",
-	"version": "0.1.0",
+	"version": "0.2.1",
 	"private": true,
 	"description": "Styles and scripts for the Grant Portal block theme.",
 	"license": "GPL-2.0-or-later",

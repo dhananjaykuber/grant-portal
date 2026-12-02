@@ -1,0 +1,113 @@
+// Home page (templates/front-page.html and patterns/home-*.php).
+// Only what theme.json cannot do: step number badges, the questions
+// list, and button colours on the dark call-to-action band.
+
+$primary: var(--wp--preset--color--primary);
+$base: var(--wp--preset--color--base);
+$surface: var(--wp--preset--color--surface);
+$contrast: var(--wp--preset--color--contrast);
+$border: var(--wp--preset--color--border);
+
+// Sections sit directly against each other (no gaps between bands).
+.home > .alignfull {
+	margin-block: 0;
+}
+
+// Jumping to #how-it-works: stop below the sticky header (and admin bar).
+.home-steps {
+	scroll-margin-top: calc(var(--wp-admin--admin-bar--height, 0px) + 80px);
+}
+
+// "How it works": numbered circles.
+.home-steps__number {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	margin: 0;
+	border-radius: 50%;
+	background-color: $primary;
+	color: $base;
+	font-weight: 700;
+}
+
+// Questions: a divided list; each question opens to show its answer.
+.home-faq__list {
+	border-top: 1px solid $border;
+}
+
+.home-faq__item {
+	border-bottom: 1px solid $border;
+
+	summary {
+		display: flex;
+		gap: 16px;
+		align-items: center;
+		justify-content: space-between;
+		padding: 20px 0;
+		color: $contrast;
+		font-size: var(--wp--preset--font-size--medium);
+		font-weight: 600;
+		list-style: none;
+		cursor: pointer;
+
+		// Hide the browser's own triangle (Safari).
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		// "+" that turns into "−" when open.
+		&::after {
+			content: "+";
+			flex: none;
+			color: $primary;
+			font-size: 24px;
+			font-weight: 400;
+			line-height: 1;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $primary;
+			outline-offset: 4px;
+		}
+	}
+
+	&[open] summary::after {
+		content: "−";
+	}
+
+	> p {
+		margin: 0 0 20px;
+		max-width: 680px;
+	}
+}
+
+// Call to action card: light buttons on the dark background.
+.home-cta {
+
+	@media (max-width: 599px) {
+		padding: 32px 24px !important; // Overrides the block's inline padding on phones.
+	}
+
+	.home-cta__primary > .wp-block-button__link {
+		border-color: $base;
+
+		&:hover,
+		&:focus-visible {
+			border-color: $surface;
+			background-color: $surface;
+			color: $primary;
+		}
+	}
+
+	.home-cta__secondary > .wp-block-button__link {
+		border-color: currentcolor;
+
+		&:hover,
+		&:focus-visible {
+			background-color: $base;
+			color: $primary;
+		}
+	}
+}
