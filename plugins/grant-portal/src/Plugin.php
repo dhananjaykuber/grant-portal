@@ -123,10 +123,14 @@ final class Plugin {
 		( new Rest\ApplicationsEndpoint( $application_service ) )->register();
 		( new Rest\DocumentsEndpoint( $document_service ) )->register();
 
-		// Reviewing: scores, internal notes and status changes.
-		$review_service = new Review\ReviewService( $application_repository, $application_service, new Review\ScoreRepository(), new Review\NoteRepository(), $form_schema );
+		// Reviewing: scores, internal notes, status changes and awards (from program budgets).
+		$award_service  = new Awards\AwardService( new Awards\AwardRepository() );
+		$review_service = new Review\ReviewService( $application_repository, $application_service, new Review\ScoreRepository(), new Review\NoteRepository(), $form_schema, $award_service );
 		$review_service->register();
 		( new Rest\ReviewEndpoint( $review_service ) )->register();
+
+		// Emails applicants about decisions (award, changes needed, declined).
+		( new Notifications\DecisionEmails( $application_repository ) )->register();
 
 		// The application form page: logged-out visitors log in first, then come back.
 		( new Applications\ApplyPage() )->register();
