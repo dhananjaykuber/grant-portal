@@ -244,6 +244,7 @@ final class ApplicationService {
 			),
 			// Draft that missed the deadline: say so, rather than offering "Continue".
 			'missed'       => $editable && ! $open,
+			'feedback'     => $this->feedback_for( $id, $status ),
 			'action'       => array(
 				'label'   => $action,
 				'url'     => ApplyPage::url_for( $program_id ),
@@ -287,7 +288,22 @@ final class ApplicationService {
 				'formatted' => $requested->format(),
 			),
 			'values'           => $this->public_values( $id ),
+			'feedback'         => $this->feedback_for( $id, $status ),
 		);
+	}
+
+	/**
+	 * Staff's message, shown to the applicant only while it matters:
+	 * what to change (Needs revision) or why it was declined.
+	 *
+	 * @param int               $id     Application ID.
+	 * @param ApplicationStatus $status Current status.
+	 * @return string
+	 */
+	private function feedback_for( int $id, ApplicationStatus $status ): string {
+		$shown = array( ApplicationStatus::NeedsRevision, ApplicationStatus::Declined );
+
+		return in_array( $status, $shown, true ) ? $this->repository->feedback( $id ) : '';
 	}
 
 	/**

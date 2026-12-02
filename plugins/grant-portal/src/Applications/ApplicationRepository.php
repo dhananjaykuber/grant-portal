@@ -64,6 +64,60 @@ final class ApplicationRepository {
 	}
 
 	/**
+	 * Every application staff can review (everything except drafts),
+	 * most recently changed first.
+	 *
+	 * @return int[] Application IDs.
+	 */
+	public function reviewable(): array {
+		$statuses = array_filter(
+			ApplicationStatus::cases(),
+			static fn( ApplicationStatus $status ): bool => ApplicationStatus::Draft !== $status
+		);
+
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => Application::POST_TYPE,
+					'post_status'    => array_values( array_map( static fn( ApplicationStatus $status ): string => $status->value, $statuses ) ),
+					'orderby'        => 'modified',
+					'order'          => 'DESC',
+					'fields'         => 'ids',
+					'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Staff queue: loaded once, then paged in the browser.
+					'no_found_rows'  => true,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Staff's message to the applicant ('' if none).
+	 *
+	 * @param int $id Application ID.
+	 * @return string
+	 */
+	public function feedback( int $id ): string {
+		return (string) get_post_meta( $id, ApplicationMeta::FEEDBACK, true );
+	}
+
+	/**
+	 * Saves staff's message to the applicant.
+	 *
+	 * @param int    $id      Application ID.
+	 * @param string $message Message ('' removes it).
+	 * @return void
+	 */
+	public function save_feedback( int $id, string $message ): void {
+		if ( '' === $message ) {
+			delete_post_meta( $id, ApplicationMeta::FEEDBACK );
+			return;
+		}
+
+		update_post_meta( $id, ApplicationMeta::FEEDBACK, $message );
+	}
+
+	/**
 	 * The project title the applicant typed ('' until set).
 	 *
 	 * @param int $id Application ID.

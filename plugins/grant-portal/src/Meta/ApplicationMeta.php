@@ -52,6 +52,14 @@ final class ApplicationMeta {
 	public const SUBMITTED_AT = '_gp_submitted_at';
 
 	/**
+	 * Message from staff to the applicant, e.g. what to change (Needs revision)
+	 * or why it was declined. Shown on the applicant's dashboard and form.
+	 *
+	 * @var string
+	 */
+	public const FEEDBACK = '_gp_feedback';
+
+	/**
 	 * Form fields.
 	 *
 	 * @var FormSchema
@@ -95,6 +103,7 @@ final class ApplicationMeta {
 		$this->register_key( self::PROGRAM_ID, 'integer', __( 'Program this application is for.', 'grant-portal' ) );
 		$this->register_key( self::REQUESTED_AMOUNT, 'integer', __( 'Total amount requested, in rupees.', 'grant-portal' ) );
 		$this->register_key( self::SUBMITTED_AT, 'string', __( 'When the application was submitted.', 'grant-portal' ) );
+		$this->register_key( self::FEEDBACK, 'string', __( 'Message from staff to the applicant.', 'grant-portal' ) );
 
 		foreach ( $this->schema->fields() as $name => $field ) {
 			$this->register_key( self::key( $name ), $this->meta_type( (string) $field['type'] ), (string) $field['label'] );
