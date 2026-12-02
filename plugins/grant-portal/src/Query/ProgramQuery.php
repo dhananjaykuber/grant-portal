@@ -44,6 +44,40 @@ final class ProgramQuery {
 	public function register(): void {
 		add_action( 'pre_get_posts', array( $this, 'filter_listing' ) );
 		add_filter( 'posts_orderby', array( $this, 'open_first' ), 10, 2 );
+		add_filter( 'query_loop_block_query_vars', array( $this, 'open_programs_loop' ), 10, 2 );
+	}
+
+	/**
+	 * A Query Loop (not inheriting the page's query) whose query has
+	 * "gpOpenPrograms": true shows only open programs, soonest deadline
+	 * first, e.g. "Closing soon" on the home page:
+	 *
+	 *     <!-- wp:query {"query":{"postType":"gp_program","perPage":3,"gpOpenPrograms":true,…}} -->
+	 *
+	 * @param array<string, mixed> $query_vars WP_Query arguments for the loop.
+	 * @param \WP_Block            $block      The Post Template block.
+	 * @return array<string, mixed>
+	 */
+	public function open_programs_loop( array $query_vars, \WP_Block $block ): array {
+		if ( empty( $block->context['query']['gpOpenPrograms'] ) ) {
+			return $query_vars;
+		}
+
+		$query_vars['post_type']  = Program::POST_TYPE;
+		$query_vars['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A few programs.
+			'deadline' => array(
+				'key'     => ProgramMeta::DEADLINE,
+				'value'   => current_time( 'mysql' ),
+				'compare' => '>',
+				'type'    => 'DATETIME',
+			),
+		);
+		$query_vars['orderby']    = array(
+			'deadline' => 'ASC',
+			'title'    => 'ASC',
+		);
+
+		return $query_vars;
 	}
 
 	/**

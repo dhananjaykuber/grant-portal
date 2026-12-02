@@ -44,6 +44,13 @@ final class Plugin {
 	private ?Applications\ApplicationService $application_service = null;
 
 	/**
+	 * Public funding numbers, for the Program Stats block.
+	 *
+	 * @var Awards\FundingStats|null
+	 */
+	private ?Awards\FundingStats $funding_stats = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $file    Absolute path to the main plugin file.
@@ -151,6 +158,10 @@ final class Plugin {
 		( new Admin\ProgramColumns( $program_summaries ) )->register();
 		( new Rest\ProgramSummaryField( $program_summaries ) )->register();
 
+		// Public funding numbers (home page).
+		$this->funding_stats = new Awards\FundingStats( $program_summaries, new Awards\AwardRepository() );
+		$this->funding_stats->register();
+
 		/**
 		 * Fires after Grant Portal has booted.
 		 *
@@ -195,5 +206,16 @@ final class Plugin {
 		$this->boot();
 
 		return $this->application_service;
+	}
+
+	/**
+	 * Public funding numbers: \GrantPortal\plugin()->funding_stats().
+	 *
+	 * @return Awards\FundingStats
+	 */
+	public function funding_stats(): Awards\FundingStats {
+		$this->boot();
+
+		return $this->funding_stats;
 	}
 }

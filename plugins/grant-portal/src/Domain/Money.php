@@ -88,6 +88,33 @@ final class Money {
 	}
 
 	/**
+	 * Short form for headlines, in lakhs (L) and crores (Cr):
+	 * 14500000 => "₹1.45 Cr", 1570000 => "₹15.7 L", 85000 => "₹85,000".
+	 * Rounded down, so a headline never overstates an amount.
+	 *
+	 * @return string
+	 */
+	public function format_short(): string {
+		$units = array(
+			10000000 => __( 'Cr', 'grant-portal' ),
+			100000   => __( 'L', 'grant-portal' ),
+		);
+
+		foreach ( $units as $size => $unit ) {
+			if ( $this->amount >= $size ) {
+				// Two decimals for crores, one for lakhs; trailing zeros dropped.
+				$decimals = 10000000 === $size ? 2 : 1;
+				$factor   = 10 ** $decimals;
+				$value    = floor( $this->amount / $size * $factor ) / $factor;
+
+				return self::SYMBOL . rtrim( rtrim( number_format( $value, $decimals, '.', '' ), '0' ), '.' ) . ' ' . $unit;
+			}
+		}
+
+		return $this->format();
+	}
+
+	/**
 	 * Formats with the Indian numbering system: the last three digits,
 	 * then groups of two. 500000 => "₹5,00,000", 12500000 => "₹1,25,00,000".
 	 *

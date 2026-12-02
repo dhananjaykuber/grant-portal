@@ -100,6 +100,26 @@ final class AwardRepository {
 	}
 
 	/**
+	 * Total awarded and number of awards, across all programs.
+	 *
+	 * @return array{awarded: int, count: int}
+	 */
+	public function totals(): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table.
+		$row = (array) $wpdb->get_row(
+			$wpdb->prepare( 'SELECT COALESCE(SUM(amount), 0) AS awarded, COUNT(*) AS awards FROM %i', Schema::awards_table() ),
+			ARRAY_A
+		);
+
+		return array(
+			'awarded' => (int) ( $row['awarded'] ?? 0 ),
+			'count'   => (int) ( $row['awards'] ?? 0 ),
+		);
+	}
+
+	/**
 	 * Total awarded and number of awards for several programs, in one query
 	 * (for the Programs list).
 	 *

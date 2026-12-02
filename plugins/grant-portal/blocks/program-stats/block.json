@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/program-stats",
+	"version": "0.1.0",
+	"title": "Funding Stats",
+	"category": "widgets",
+	"icon": "chart-bar",
+	"description": "Live headline numbers: open programs, funding available, and amount awarded so far. Totals only.",
+	"keywords": [ "stats", "numbers", "funding", "awarded" ],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}
