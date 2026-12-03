@@ -1,7 +1,6 @@
-// News (templates/home.html, single.html, archive.html), search and 404.
+// News, search and 404 -> build/css/news.css, loaded only on those pages
+// (templates/home.html, single.html, archive.html, search.html, 404.html).
 // Only what theme.json cannot do.
-
-@use "mixins" as *;
 
 // Headings inside an article: smaller than page section headings.
 .single-post .wp-block-post-content {

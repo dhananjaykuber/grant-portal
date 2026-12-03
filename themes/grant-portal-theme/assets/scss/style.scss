@@ -1,11 +1,11 @@
-// Main theme stylesheet -> build/css/style.css.
-//
-// theme.json handles colours, fonts, spacing and buttons.
-// Add SCSS here only for what theme.json cannot do (e.g. responsive tweaks,
-// hover effects), one partial per area of the site.
+// Shared theme stylesheet -> build/css/style.css, loaded on every page.
+// theme.json handles colours, fonts, spacing and buttons. Only the parts
+// every page has live here; page-specific styles are separate files, loaded
+// only where needed (inc/Theme.php):
+//   home.scss     -> home page
+//   program.scss  -> program pages, /programs/, focus area and type pages
+//   news.scss     -> news, posts, categories, search and 404
 
 @use "header";
 @use "footer";
-@use "program";
-@use "home";
-@use "news";
+@use "back-link";

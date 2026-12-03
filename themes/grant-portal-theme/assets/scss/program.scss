@@ -1,14 +1,8 @@
-// Single program page (templates/single-gp_program.html).
-//
-// Only what theme.json cannot do: the sticky sidebar and link hover effects.
+// Program pages -> build/css/program.css, loaded only on program pages
+// (single program, /programs/, focus area and program type pages).
+// Only what theme.json cannot do: the sticky sidebar.
 
 @use "breakpoints" as *;
-@use "mixins" as *;
-
-// "← All programs": no underline, same animated underline as the menus on hover.
-.program-back-link a {
-	@include link-underline(currentColor, 4px);
-}
 
 // Sidebar stays visible while scrolling, just below the sticky header
 // (and the admin bar, when logged in). Only when it sits beside the

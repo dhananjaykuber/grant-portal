@@ -1,0 +1,8 @@
+// "← All programs" / "← All news" links (program, news and archive pages).
+
+@use "mixins" as *;
+
+// No underline; the same animated underline as the menus on hover.
+.program-back-link a {
+	@include link-underline(currentColor, 4px);
+}

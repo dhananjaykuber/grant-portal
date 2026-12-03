@@ -24,7 +24,7 @@ final class Assets {
 	 *
 	 * @var string
 	 */
-	private const HANDLE_PREFIX = 'grant-portal-theme-';
+	public const HANDLE_PREFIX = 'grant-portal-theme-';
 
 	/**
 	 * Enqueues build/css/{name}.css, and its RTL version on RTL sites.
