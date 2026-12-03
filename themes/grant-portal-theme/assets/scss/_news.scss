@@ -1,0 +1,59 @@
+// News (templates/home.html, single.html, archive.html), search and 404.
+// Only what theme.json cannot do.
+
+@use "mixins" as *;
+
+// Headings inside an article: smaller than page section headings.
+.single-post .wp-block-post-content {
+
+	h2 {
+		margin-top: 2em;
+		font-size: var(--wp--preset--font-size--large);
+	}
+
+	h3 {
+		font-size: var(--wp--preset--font-size--medium);
+	}
+}
+
+// "← Older post title" / "Newer post title →", one each side.
+.post-nav {
+
+	> * {
+		flex: 1 1 240px;
+	}
+
+	> :last-child {
+		text-align: right;
+	}
+
+	a {
+		color: var(--wp--preset--color--contrast);
+		font-weight: 600;
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration: underline;
+		}
+	}
+}
+
+// Search box: rounded like the site's other fields.
+.site-search .wp-block-search__input {
+	padding: 10px 14px;
+	border: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 30%, var(--wp--preset--color--base));
+	border-radius: 8px;
+	font: inherit;
+
+	&:focus {
+		outline: none;
+		border-color: var(--wp--preset--color--primary);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--wp--preset--color--primary) 20%, transparent);
+	}
+}
+
+.site-search .wp-block-search__button {
+	margin-left: 10px;
+	border-radius: 8px;
+}

@@ -1,0 +1,38 @@
+<!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","style":{"spacing":{"padding":{"top":"48px","bottom":"96px"},"blockGap":"24px"}},"layout":{"type":"constrained","contentSize":"720px"}} -->
+<main class="wp-block-group" style="padding-top:48px;padding-bottom:96px">
+
+	<!-- wp:paragraph {"className":"program-back-link","fontSize":"small"} -->
+	<p class="program-back-link has-small-font-size"><a href="/news/">← All news</a></p>
+	<!-- /wp:paragraph -->
+
+	<!-- wp:group {"style":{"spacing":{"blockGap":"12px"}},"layout":{"type":"constrained"}} -->
+	<div class="wp-block-group">
+		<!-- wp:post-terms {"term":"category","textColor":"primary","fontSize":"x-small","style":{"typography":{"fontWeight":"600","letterSpacing":"0.08em","textTransform":"uppercase"}}} /-->
+
+		<!-- wp:post-title {"level":1,"fontSize":"xx-large","style":{"typography":{"lineHeight":"1.15","letterSpacing":"-0.02em"}}} /-->
+
+		<!-- wp:post-date {"textColor":"muted","fontSize":"small"} /-->
+	</div>
+	<!-- /wp:group -->
+
+	<!-- wp:post-featured-image {"style":{"border":{"radius":"12px"}}} /-->
+
+	<!-- wp:post-content {"layout":{"type":"constrained"}} /-->
+
+	<!-- wp:separator {"backgroundColor":"border","style":{"spacing":{"margin":{"top":"48px","bottom":"16px"}}}} -->
+	<hr class="wp-block-separator has-text-color has-border-color has-alpha-channel-opacity has-border-background-color has-background" style="margin-top:48px;margin-bottom:16px"/>
+	<!-- /wp:separator -->
+
+	<!-- wp:group {"className":"post-nav","layout":{"type":"flex","flexWrap":"wrap","justifyContent":"space-between","verticalAlignment":"top"}} -->
+	<div class="wp-block-group post-nav">
+		<!-- wp:post-navigation-link {"type":"previous","showTitle":true,"arrow":"arrow","fontSize":"small"} /-->
+		<!-- wp:post-navigation-link {"showTitle":true,"arrow":"arrow","fontSize":"small"} /-->
+	</div>
+	<!-- /wp:group -->
+
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","area":"footer","tagName":"footer"} /-->

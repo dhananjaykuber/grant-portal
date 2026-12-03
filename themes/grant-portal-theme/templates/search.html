@@ -1,0 +1,41 @@
+<!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","style":{"spacing":{"padding":{"top":"64px","bottom":"96px"},"blockGap":"32px"}},"layout":{"type":"constrained","contentSize":"720px"}} -->
+<main class="wp-block-group" style="padding-top:64px;padding-bottom:96px">
+
+	<!-- wp:query-title {"type":"search"} /-->
+
+	<!-- wp:search {"label":"Search","showLabel":false,"placeholder":"Search programs, news and pages","buttonText":"Search","className":"site-search"} /-->
+
+	<!-- wp:query {"queryId":5,"query":{"inherit":true},"layout":{"type":"default"}} -->
+	<div class="wp-block-query">
+
+		<!-- wp:post-template {"className":"search-results","style":{"spacing":{"blockGap":"0"}}} -->
+			<!-- wp:group {"className":"search-result","style":{"spacing":{"padding":{"top":"20px","bottom":"20px"},"blockGap":"6px"},"border":{"bottom":{"color":"var:preset|color|border","width":"1px"}}},"layout":{"type":"constrained"}} -->
+			<div class="wp-block-group search-result" style="border-bottom-color:var(--wp--preset--color--border);border-bottom-width:1px;padding-top:20px;padding-bottom:20px">
+				<!-- wp:post-title {"level":2,"isLink":true,"fontSize":"medium","style":{"elements":{"link":{"color":{"text":"var:preset|color|contrast"}}}}} /-->
+
+				<!-- wp:post-excerpt {"excerptLength":30,"textColor":"muted","fontSize":"small"} /-->
+			</div>
+			<!-- /wp:group -->
+		<!-- /wp:post-template -->
+
+		<!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"center"},"style":{"spacing":{"margin":{"top":"40px"}}}} -->
+			<!-- wp:query-pagination-previous /-->
+			<!-- wp:query-pagination-numbers /-->
+			<!-- wp:query-pagination-next /-->
+		<!-- /wp:query-pagination -->
+
+		<!-- wp:query-no-results -->
+			<!-- wp:paragraph {"textColor":"muted"} -->
+			<p class="has-muted-color has-text-color">Nothing matched your search. Try other words, or <a href="/programs/">browse all programs</a>.</p>
+			<!-- /wp:paragraph -->
+		<!-- /wp:query-no-results -->
+
+	</div>
+	<!-- /wp:query -->
+
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","area":"footer","tagName":"footer"} /-->
