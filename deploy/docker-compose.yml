@@ -1,0 +1,77 @@
+# Grant Portal on the server: /srv/sites/grant-portal/docker-compose.yml
+# (copied there by .github/workflows/deploy.yml; secrets come from .env next to it).
+#
+# WordPress core lives in the wp-core volume (copied in on first start, updated
+# from wp-admin after that). Only our plugin, our theme and the Composer-managed
+# plugins come from git, synced into ./wp-content by the deploy workflow.
+# HTTPS and the domain: caddy-docker-proxy on the server reads the labels below.
+
+services:
+  wordpress:
+    image: wordpress:php8.4-apache
+    restart: unless-stopped
+    depends_on:
+      - db
+    volumes:
+      - wp-core:/var/www/html
+      - ./wp-content:/var/www/html/wp-content
+      # Applicants' documents: outside the web root, never publicly reachable.
+      - private:/var/www/grant-portal-private
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/grant-portal.ini:ro
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      # Only used when wp-config.php is first created; values come from .env.
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_ENVIRONMENT_TYPE', 'production' );
+        define( 'DISALLOW_FILE_EDIT', true );
+        define( 'GRANT_PORTAL_PRIVATE_DIR', '/var/www/grant-portal-private' );
+        define( 'GRANT_PORTAL_RECAPTCHA_SITE_KEY', '${RECAPTCHA_SITE_KEY}' );
+        define( 'GRANT_PORTAL_RECAPTCHA_SECRET_KEY', '${RECAPTCHA_SECRET_KEY}' );
+    networks:
+      - default
+      - proxy
+    labels:
+      caddy: ${SITE_DOMAIN}
+      caddy.encode: zstd gzip
+      caddy.reverse_proxy: "{{upstreams 80}}"
+      # www.grant-portal.online → grant-portal.online
+      caddy_1: www.${SITE_DOMAIN}
+      caddy_1.redir: https://${SITE_DOMAIN}{uri} permanent
+
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    volumes:
+      - db:/var/lib/mysql
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+
+  # WP-CLI, run on demand: docker compose run --rm cli wp plugin list
+  cli:
+    image: wordpress:cli-php8.4
+    profiles: [cli]
+    user: "33:33"
+    depends_on:
+      - db
+    volumes_from:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+
+volumes:
+  wp-core:
+  db:
+  private:
+
+networks:
+  proxy:
+    external: true

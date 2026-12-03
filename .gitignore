@@ -15,3 +15,9 @@ build/
 
 # Uploads
 uploads/
+
+# Composer-managed third-party plugins (installed via composer.json at the repo root).
+/plugins/wp-mail-smtp/
+
+# Server secrets (copied to the server by hand, never committed).
+.env

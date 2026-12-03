@@ -1,0 +1,28 @@
+{
+    "name": "grant-portal/site",
+    "description": "Third-party WordPress plugins for Grant Portal. Run `composer install` here (the repo root, which is wp-content); they install into plugins/. The grant-portal plugin and theme have their own composer.json for their autoloaders.",
+    "type": "project",
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://wpackagist.org",
+            "only": ["wpackagist-plugin/*", "wpackagist-theme/*"]
+        }
+    ],
+    "require": {
+        "composer/installers": "^2.3",
+        "wpackagist-plugin/wp-mail-smtp": "4.10.5"
+    },
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "installer-paths": {
+            "plugins/{$name}/": ["type:wordpress-plugin"],
+            "themes/{$name}/": ["type:wordpress-theme"]
+        }
+    }
+}

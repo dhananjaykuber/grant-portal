@@ -1,0 +1,98 @@
+name: Deploy
+
+# Builds the plugin and theme here (the server never runs a build), syncs them
+# to the server, and starts or updates the containers.
+# First-time server setup: deploy/README.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of cancelling a running deploy.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SITE_DIR: /srv/sites/grant-portal
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: Production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Third-party plugins aren't in git; this installs the exact versions from
+      # composer.lock into plugins/, next to the grant-portal plugin.
+      - name: Install third-party plugins
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      # Our plugin and theme load their classes through Composer's autoloader,
+      # and vendor/ isn't in git. --no-dev skips the coding standards tools.
+      - name: Build the plugin
+        working-directory: plugins/grant-portal
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          npm ci
+          npm run build
+
+      - name: Build the theme
+        working-directory: themes/grant-portal-theme
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          npm ci
+          npm run build
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync plugins, theme and server config
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh "$SSH_USER@$SSH_HOST" "mkdir -p $SITE_DIR/wp-content/plugins $SITE_DIR/wp-content/themes/grant-portal-theme"
+          # --delete only inside plugins/ and our theme, so uploads and other
+          # themes on the server are never touched. Plugins are all managed
+          # from git and composer.json (none installed from wp-admin).
+          rsync -rlz --delete --chmod=D755,F644 --exclude node_modules --exclude '.*' \
+            plugins/ "$SSH_USER@$SSH_HOST:$SITE_DIR/wp-content/plugins/"
+          rsync -rlz --delete --chmod=D755,F644 --exclude node_modules --exclude '.*' \
+            themes/grant-portal-theme/ "$SSH_USER@$SSH_HOST:$SITE_DIR/wp-content/themes/grant-portal-theme/"
+          rsync -rlz --chmod=D755,F644 \
+            deploy/docker-compose.yml deploy/docker "$SSH_USER@$SSH_HOST:$SITE_DIR/"
+
+      - name: Start or update WordPress
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          # Pull first: the WordPress images are rebuilt for PHP security fixes under the same tag.
+          # Not the database: MariaDB upgrades should be deliberate.
+          # Then make sure WordPress (www-data) can write uploads and the private documents folder.
+          ssh "$SSH_USER@$SSH_HOST" "cd $SITE_DIR \
+            && docker compose --profile cli pull --quiet wordpress cli \
+            && docker compose up -d \
+            && docker compose exec -T -u root wordpress sh -c 'mkdir -p /var/www/html/wp-content/uploads && chown -R www-data:www-data /var/www/html/wp-content/uploads /var/www/grant-portal-private && chmod 750 /var/www/grant-portal-private' \
+            && docker image prune -f"
