@@ -73,10 +73,15 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           ssh "$SSH_USER@$SSH_HOST" "mkdir -p $SITE_DIR/wp-content/plugins $SITE_DIR/wp-content/themes/grant-portal-theme"
+          # The WordPress container adds files to plugins/ (index.php, Akismet, Hello Dolly)
+          # as its own user, which the deploy user then cannot replace or delete. Give these
+          # two folders back to the deploy user first (via Docker, so no sudo is needed).
+          ssh "$SSH_USER@$SSH_HOST" "docker run --rm -v $SITE_DIR/wp-content:/w alpine:3 chown -R \$(id -u):\$(id -g) /w/plugins /w/themes/grant-portal-theme"
           # --delete only inside plugins/ and our theme, so uploads and other
           # themes on the server are never touched. Plugins are all managed
           # from git and composer.json (none installed from wp-admin).
-          rsync -rlz --delete --chmod=D755,F644 --exclude node_modules --exclude '.*' \
+          # plugins/index.php ("silence is golden") is kept: it stops folder listing.
+          rsync -rlz --delete --chmod=D755,F644 --exclude node_modules --exclude '.*' --exclude /index.php \
             plugins/ "$SSH_USER@$SSH_HOST:$SITE_DIR/wp-content/plugins/"
           rsync -rlz --delete --chmod=D755,F644 --exclude node_modules --exclude '.*' \
             themes/grant-portal-theme/ "$SSH_USER@$SSH_HOST:$SITE_DIR/wp-content/themes/grant-portal-theme/"
