@@ -6,7 +6,7 @@
  * - on submit, checks every field, then sends the form to the REST API
  *   in the background (path from the form's data-rest-path): no page reload,
  * - shows the server's errors under each field, or a message above the form,
- * - moves on to the URL the server returns.
+ * - moves on to the URL the server returns (or calls onSuccess instead).
  *
  * Expected markup (see the blocks' render.php):
  *   <p class="gp-form__notice" role="alert" hidden></p>
@@ -173,8 +173,9 @@ async function recaptchaToken( form ) {
  * @param {Object}                                                         options               Form settings.
  * @param {(name: string, value: string, form: HTMLFormElement) => string} options.validateField Returns the error message for a field, or '' when valid.
  * @param {string}                                                         options.busyLabel     Button text while sending.
+ * @param {(response: Object, form: HTMLFormElement) => void}              [options.onSuccess]   Called with the server's reply instead of moving to response.redirect (e.g. to show a "check your email" message).
  */
-export function initForm( wrapper, { validateField, busyLabel } ) {
+export function initForm( wrapper, { validateField, busyLabel, onSuccess } ) {
 	const form = wrapper.querySelector( 'form' );
 
 	if ( ! form ) {
@@ -254,6 +255,12 @@ export function initForm( wrapper, { validateField, busyLabel } ) {
 				method: 'POST',
 				data,
 			} );
+
+			if ( onSuccess ) {
+				setBusy( button, false, busyLabel );
+				onSuccess( response, form );
+				return;
+			}
 
 			// Done: move on (the button stays locked).
 			window.location.assign( response.redirect );

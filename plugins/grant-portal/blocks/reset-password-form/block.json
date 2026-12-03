@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "grant-portal/reset-password-form",
+	"version": "0.1.0",
+	"title": "Reset Password Form",
+	"category": "widgets",
+	"icon": "lock",
+	"description": "Lets someone choose a new password from the link in their reset email, then logs them in. Place it on the /reset-password/ page.",
+	"keywords": [ "password", "reset", "new password", "account" ],
+	"textdomain": "grant-portal",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./index.css",
+	"render": "file:./render.php"
+}

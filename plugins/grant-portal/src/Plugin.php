@@ -120,7 +120,7 @@ final class Plugin {
 		// applicants kept on the front end, and Log in / Log out links.
 		$user_types = new Users\UserTypes();
 		$redirects  = new Users\Redirects( $user_types );
-		( new Users\GuestOnlyPages( $redirects, array( 'grant-portal/registration-form', 'grant-portal/login-form' ) ) )->register();
+		( new Users\GuestOnlyPages( $redirects, array( 'grant-portal/registration-form', 'grant-portal/login-form', 'grant-portal/forgot-password-form', 'grant-portal/reset-password-form' ) ) )->register();
 		( new Users\AdminAccess( $user_types, $redirects ) )->register();
 		( new Users\AccountLinks( $user_types, $redirects ) )->register();
 
@@ -131,6 +131,11 @@ final class Plugin {
 
 		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects, $this->recaptcha ) )->register();
 		( new Rest\LoginEndpoint( new Users\Login(), $redirects, $this->recaptcha ) )->register();
+
+		// "Forgot password?" on the site's own pages (/forgot-password/, /reset-password/).
+		$password_reset = new Users\PasswordReset();
+		$password_reset->register();
+		( new Rest\PasswordEndpoint( $password_reset, $redirects, $this->recaptcha ) )->register();
 
 		// Applications and their documents share one repository and one set of rules.
 		$application_repository    = new Applications\ApplicationRepository( $form_schema );

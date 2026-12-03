@@ -21,6 +21,34 @@ $error: #b42318;
 
 @mixin styles {
 
+	// The form's own "display: grid" would otherwise beat the hidden attribute.
+	.gp-form[hidden] {
+		display: none;
+	}
+
+	// "Check your email" box, shown instead of a form once it is sent.
+	.gp-form__success {
+		padding: 20px 24px;
+		border-left: 4px solid #067647;
+		border-radius: 8px;
+		background-color: #ecfdf3;
+		color: $contrast;
+
+		&:focus {
+			outline: none;
+		}
+
+		p {
+			margin: 0;
+		}
+	}
+
+	.gp-form__success-title {
+		margin-bottom: 4px !important;
+		font-weight: 700;
+	}
+
+
 	// Invisible CAPTCHA: Google's badge is hidden (allowed when the notice
 	// below is shown); the container must stay in the page for it to work.
 	// Out of the form's grid, so it takes no space.
