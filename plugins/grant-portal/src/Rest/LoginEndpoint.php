@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace GrantPortal\Rest;
 
 use GrantPortal\Users\Login;
+use GrantPortal\Security\Recaptcha;
 use GrantPortal\Users\Redirects;
 use WP_Error;
 use WP_REST_Request;
@@ -57,14 +58,23 @@ final class LoginEndpoint {
 	private readonly Redirects $redirects;
 
 	/**
+	 * The invisible CAPTCHA check.
+	 *
+	 * @var Recaptcha
+	 */
+	private readonly Recaptcha $recaptcha;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Login     $login     Logs users in.
 	 * @param Redirects $redirects Decides where users go after logging in.
+	 * @param Recaptcha $recaptcha    The invisible CAPTCHA check.
 	 */
-	public function __construct( Login $login, Redirects $redirects ) {
+	public function __construct( Login $login, Redirects $redirects, Recaptcha $recaptcha ) {
 		$this->login     = $login;
 		$this->redirects = $redirects;
+		$this->recaptcha = $recaptcha;
 	}
 
 	/**
@@ -95,11 +105,12 @@ final class LoginEndpoint {
 				'callback'            => array( $this, 'handle' ),
 				'permission_callback' => array( $this, 'can_log_in' ),
 				'args'                => array(
-					'email'       => $string_field,
-					'password'    => $string_field,
-					'remember'    => $string_field,
-					'redirect_to' => $string_field,
-					'_wpnonce'    => $string_field,
+					'email'          => $string_field,
+					'password'       => $string_field,
+					'remember'       => $string_field,
+					'redirect_to'    => $string_field,
+					Recaptcha::FIELD => $string_field,
+					'_wpnonce'       => $string_field,
 				),
 			)
 		);
@@ -139,6 +150,13 @@ final class LoginEndpoint {
 				__( 'Your session expired. Please reload the page and try again.', 'grant-portal' ),
 				array( 'status' => 403 )
 			);
+		}
+
+		// Invisible CAPTCHA (when keys are set): a person, not a bot guessing passwords.
+		$human = $this->recaptcha->verify( (string) $request->get_param( Recaptcha::FIELD ) );
+
+		if ( is_wp_error( $human ) ) {
+			return $human;
 		}
 
 		$user = $this->login->log_in(

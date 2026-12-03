@@ -51,6 +51,13 @@ final class Plugin {
 	private ?Awards\FundingStats $funding_stats = null;
 
 	/**
+	 * The invisible CAPTCHA, for the registration and login forms.
+	 *
+	 * @var Security\Recaptcha|null
+	 */
+	private ?Security\Recaptcha $recaptcha = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $file    Absolute path to the main plugin file.
@@ -118,8 +125,12 @@ final class Plugin {
 		( new Users\AccountLinks( $user_types, $redirects ) )->register();
 
 		// REST API.
-		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects ) )->register();
-		( new Rest\LoginEndpoint( new Users\Login(), $redirects ) )->register();
+		// Invisible CAPTCHA on registration and login (off until keys are set in wp-config.php).
+		$this->recaptcha = new Security\Recaptcha();
+		$this->recaptcha->register();
+
+		( new Rest\RegistrationEndpoint( new Users\Registration(), $redirects, $this->recaptcha ) )->register();
+		( new Rest\LoginEndpoint( new Users\Login(), $redirects, $this->recaptcha ) )->register();
 
 		// Applications and their documents share one repository and one set of rules.
 		$application_repository    = new Applications\ApplicationRepository( $form_schema );
@@ -218,5 +229,16 @@ final class Plugin {
 		$this->boot();
 
 		return $this->funding_stats;
+	}
+
+	/**
+	 * The invisible CAPTCHA: \GrantPortal\plugin()->recaptcha().
+	 *
+	 * @return Security\Recaptcha
+	 */
+	public function recaptcha(): Security\Recaptcha {
+		$this->boot();
+
+		return $this->recaptcha;
 	}
 }

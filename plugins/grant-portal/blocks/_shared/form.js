@@ -15,6 +15,11 @@
  *   </form>
  *
  * The server always checks everything again: these checks only help sooner.
+ *
+ * Invisible CAPTCHA: when the form has data-recaptcha (the site key, set by
+ * Security\Recaptcha), a token is fetched from Google right before sending
+ * and sent as "captcha". Usually invisible; Google shows a picture puzzle
+ * only when unsure. Each attempt gets a fresh token (tokens work once).
  */
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
@@ -100,6 +105,68 @@ export function setBusy( button, busy, busyLabel ) {
 }
 
 /**
+ * Waits for Google's reCAPTCHA script (loaded with "defer").
+ *
+ * @return {Promise<Object>} window.grecaptcha, or rejects after 10 seconds
+ *                           (e.g. blocked by an ad blocker).
+ */
+function recaptchaReady() {
+	return new Promise( ( resolve, reject ) => {
+		const started = Date.now();
+		const check = () => {
+			if ( window.grecaptcha?.render ) {
+				window.grecaptcha.ready( () => resolve( window.grecaptcha ) );
+			} else if ( Date.now() - started > 10000 ) {
+				reject( new Error( 'recaptcha-unavailable' ) );
+			} else {
+				setTimeout( check, 100 );
+			}
+		};
+		check();
+	} );
+}
+
+/**
+ * Widget per form, created on first use: { id, resolve }.
+ */
+const widgets = new WeakMap();
+
+/**
+ * Gets a fresh CAPTCHA token for the form. Resolves when Google is
+ * satisfied (straight away, or after the visitor solves a puzzle).
+ * If the visitor closes the puzzle, it never resolves; submitting
+ * again starts a new attempt.
+ *
+ * @param {HTMLFormElement} form The form (with data-recaptcha).
+ * @return {Promise<string>} Token.
+ */
+async function recaptchaToken( form ) {
+	const grecaptcha = await recaptchaReady();
+
+	return new Promise( ( resolve ) => {
+		let widget = widgets.get( form );
+
+		if ( ! widget ) {
+			widget = {};
+			widget.id = grecaptcha.render(
+				form.querySelector( '.gp-form__captcha' ),
+				{
+					sitekey: form.dataset.recaptcha,
+					size: 'invisible',
+					badge: 'inline',
+					callback: ( token ) => widget.resolve?.( token ),
+				}
+			);
+			widgets.set( form, widget );
+		}
+
+		widget.resolve = resolve;
+		grecaptcha.reset( widget.id );
+		grecaptcha.execute( widget.id );
+	} );
+}
+
+/**
  * Wires up one form.
  *
  * @param {HTMLElement}                                                    wrapper               The block's outer element.
@@ -161,6 +228,22 @@ export function initForm( wrapper, { validateField, busyLabel } ) {
 				__( 'Please fix the highlighted fields below.', 'grant-portal' )
 			);
 			return;
+		}
+
+		// Invisible CAPTCHA first (only when switched on).
+		if ( form.dataset.recaptcha ) {
+			try {
+				data.captcha = await recaptchaToken( form );
+			} catch {
+				setNotice(
+					notice,
+					__(
+						'The security check could not load. Please check your connection (or turn off blockers for this site) and try again.',
+						'grant-portal'
+					)
+				);
+				return;
+			}
 		}
 
 		setBusy( button, true, busyLabel );

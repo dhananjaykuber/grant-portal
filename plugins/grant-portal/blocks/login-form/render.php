@@ -23,6 +23,9 @@ use GrantPortal\Rest\RegistrationEndpoint;
 
 defined( 'ABSPATH' ) || exit;
 
+// Invisible CAPTCHA: loads Google's script on this page only when keys are set.
+$grant_portal_recaptcha = \GrantPortal\plugin()->recaptcha();
+
 // Already logged in: no form, just a friendly note.
 // Normally Users\GuestOnlyPages redirects before the page loads; this covers other places, e.g. previews.
 if ( is_user_logged_in() ) {
@@ -65,10 +68,13 @@ $grant_portal_fields = array(
 	<?php // Message for the whole form, e.g. "Incorrect email or password.", filled in by view.js. ?>
 	<p class="gp-form__notice" role="alert" hidden></p>
 
+	<?php $grant_portal_recaptcha->enqueue(); ?>
 	<form
 		class="gp-form"
 		novalidate
 		data-rest-path="<?php echo esc_attr( RegistrationEndpoint::NAMESPACE . LoginEndpoint::ROUTE ); ?>"
+
+		<?php echo $grant_portal_recaptcha->form_attribute(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Recaptcha::form_attribute(). ?>
 	>
 		<?php wp_nonce_field( LoginEndpoint::NONCE_ACTION, '_wpnonce', false ); ?>
 		<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $grant_portal_redirect_to ); ?>">
@@ -104,5 +110,6 @@ $grant_portal_fields = array(
 		</div>
 
 		<button class="gp-form__submit wp-element-button" type="submit"><?php esc_html_e( 'Log in', 'grant-portal' ); ?></button>
+		<?php echo $grant_portal_recaptcha->form_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Recaptcha::form_markup(). ?>
 	</form>
 </div>

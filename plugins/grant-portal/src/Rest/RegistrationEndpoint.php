@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GrantPortal\Rest;
 
+use GrantPortal\Security\Recaptcha;
 use GrantPortal\Users\Redirects;
 use GrantPortal\Users\Registration;
 use GrantPortal\Users\RegistrationData;
@@ -72,14 +73,23 @@ final class RegistrationEndpoint {
 	private readonly Redirects $redirects;
 
 	/**
+	 * The invisible CAPTCHA check.
+	 *
+	 * @var Recaptcha
+	 */
+	private readonly Recaptcha $recaptcha;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Registration $registration Creates accounts.
 	 * @param Redirects    $redirects    Decides where new applicants go.
+	 * @param Recaptcha    $recaptcha    The invisible CAPTCHA check.
 	 */
-	public function __construct( Registration $registration, Redirects $redirects ) {
+	public function __construct( Registration $registration, Redirects $redirects, Recaptcha $recaptcha ) {
 		$this->registration = $registration;
 		$this->redirects    = $redirects;
+		$this->recaptcha    = $recaptcha;
 	}
 
 	/**
@@ -115,6 +125,7 @@ final class RegistrationEndpoint {
 					'organisation'       => $string_field,
 					'email'              => $string_field,
 					'password'           => $string_field,
+					Recaptcha::FIELD     => $string_field,
 					'_wpnonce'           => $string_field,
 					self::HONEYPOT_FIELD => $string_field,
 				),
@@ -161,6 +172,13 @@ final class RegistrationEndpoint {
 		// Spam trap filled in: look successful, create nothing.
 		if ( '' !== (string) $request->get_param( self::HONEYPOT_FIELD ) ) {
 			return new WP_REST_Response( array( 'redirect' => home_url( '/' ) ), 201 );
+		}
+
+		// Invisible CAPTCHA (when keys are set): a person, not a bot.
+		$human = $this->recaptcha->verify( (string) $request->get_param( Recaptcha::FIELD ) );
+
+		if ( is_wp_error( $human ) ) {
+			return $human;
 		}
 
 		$result = $this->registration->register( RegistrationData::from_request( $request->get_params() ) );
