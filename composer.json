@@ -11,7 +11,7 @@
     ],
     "require": {
         "composer/installers": "^2.3",
-        "wpackagist-plugin/wp-mail-smtp": "4.10.5"
+        "wpackagist-plugin/wp-mail-smtp": "4.11.0"
     },
     "config": {
         "allow-plugins": {
